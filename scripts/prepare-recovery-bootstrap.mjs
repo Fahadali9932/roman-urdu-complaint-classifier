@@ -13,7 +13,8 @@ const relative = path.relative(tmp, workspace);
 if (!relative || relative.startsWith('..') || path.isAbsolute(relative) ||
     workspace === root || workspace.startsWith(root + path.sep)) throw new Error('Refusing non-temporary or repository workspace');
 const supabase = path.join(workspace, 'supabase');
-if (!fs.existsSync(path.join(supabase, 'config.toml')) || fs.existsSync(path.join(supabase, '.temp'))) {
+if (!fs.existsSync(path.join(supabase, 'config.toml')) ||
+    ['project-ref','pooler-url'].some(name=>fs.existsSync(path.join(supabase,'.temp',name)))) {
   throw new Error('Initialize an unlinked disposable workspace first');
 }
 const migrations = path.join(supabase, 'migrations');
