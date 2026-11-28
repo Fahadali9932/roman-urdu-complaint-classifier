@@ -592,9 +592,13 @@ export class MockComplaintService implements IComplaintService {
     found.status = 'assigned';
     found.updatedAt = now;
     const issues = found.issues ?? [];
-    let targetIssue = issues.find(i => i.departmentId === targetDepartmentId);
-    if (!targetIssue) {
-      targetIssue = {id: 'review-' + found.id + '-' + targetDepartmentId, complaintId: found.id, departmentId: targetDepartmentId, departmentName: target.name, issueType: 'classification_review_assignment', status: 'assigned', updatedAt: now};
+    if (!issues.some(i => i.departmentId === targetDepartmentId)) {
+      const targetIssue: ComplaintIssue = {
+        id: 'review-' + found.id + '-' + targetDepartmentId, complaintId: found.id,
+        departmentId: targetDepartmentId, departmentName: target.name,
+        issueType: 'classification_review_assignment', confidence: found.predictionConfidence ?? 0,
+        status: 'assigned', updatedAt: now,
+      };
       issues.push(targetIssue);
     }
     for (const issue of issues) {
