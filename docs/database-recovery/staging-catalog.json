@@ -1,0 +1,1403 @@
+{
+  "policies": [
+    {
+      "cmd": "SELECT",
+      "name": "Only main admins can view audit logs",
+      "roles": "{public}",
+      "schema": "public",
+      "relation": "access_audit_log",
+      "permissive": "PERMISSIVE"
+    },
+    {
+      "cmd": "SELECT",
+      "name": "Only main admins can view AI classification reviews",
+      "roles": "{authenticated}",
+      "schema": "public",
+      "relation": "ai_classification_reviews",
+      "permissive": "PERMISSIVE"
+    },
+    {
+      "cmd": "SELECT",
+      "name": "Admins can view rate limits",
+      "roles": "{authenticated}",
+      "schema": "public",
+      "relation": "auth_rate_limits",
+      "permissive": "PERMISSIVE"
+    },
+    {
+      "cmd": "SELECT",
+      "name": "case_batch_operations_select",
+      "roles": "{authenticated}",
+      "schema": "public",
+      "relation": "case_batch_operations",
+      "permissive": "PERMISSIVE"
+    },
+    {
+      "cmd": "SELECT",
+      "name": "Admins and staff can select complaint audit logs",
+      "roles": "{authenticated}",
+      "schema": "public",
+      "relation": "complaint_audit_logs",
+      "permissive": "PERMISSIVE"
+    },
+    {
+      "cmd": "SELECT",
+      "name": "Citizens can select own private details",
+      "roles": "{authenticated}",
+      "schema": "public",
+      "relation": "complaint_citizen_private",
+      "permissive": "PERMISSIVE"
+    },
+    {
+      "cmd": "UPDATE",
+      "name": "Citizens can update own private details",
+      "roles": "{authenticated}",
+      "schema": "public",
+      "relation": "complaint_citizen_private",
+      "permissive": "PERMISSIVE"
+    },
+    {
+      "cmd": "DELETE",
+      "name": "Main admins can delete citizen private details",
+      "roles": "{authenticated}",
+      "schema": "public",
+      "relation": "complaint_citizen_private",
+      "permissive": "PERMISSIVE"
+    },
+    {
+      "cmd": "INSERT",
+      "name": "Main admins can insert private details",
+      "roles": "{authenticated}",
+      "schema": "public",
+      "relation": "complaint_citizen_private",
+      "permissive": "PERMISSIVE"
+    },
+    {
+      "cmd": "SELECT",
+      "name": "Main admins can select citizen private details",
+      "roles": "{authenticated}",
+      "schema": "public",
+      "relation": "complaint_citizen_private",
+      "permissive": "PERMISSIVE"
+    },
+    {
+      "cmd": "UPDATE",
+      "name": "Main admins can update citizen private details",
+      "roles": "{authenticated}",
+      "schema": "public",
+      "relation": "complaint_citizen_private",
+      "permissive": "PERMISSIVE"
+    },
+    {
+      "cmd": "SELECT",
+      "name": "Assigned staff can see evidence metadata",
+      "roles": "{authenticated}",
+      "schema": "public",
+      "relation": "complaint_evidence",
+      "permissive": "PERMISSIVE"
+    },
+    {
+      "cmd": "SELECT",
+      "name": "Assigned staff can see confirmed pin",
+      "roles": "{authenticated}",
+      "schema": "public",
+      "relation": "complaint_geo_points",
+      "permissive": "PERMISSIVE"
+    },
+    {
+      "cmd": "SELECT",
+      "name": "citizen_select_own_issues",
+      "roles": "{authenticated}",
+      "schema": "public",
+      "relation": "complaint_issues",
+      "permissive": "PERMISSIVE"
+    },
+    {
+      "cmd": "SELECT",
+      "name": "staff_select_assigned_issues",
+      "roles": "{authenticated}",
+      "schema": "public",
+      "relation": "complaint_issues",
+      "permissive": "PERMISSIVE"
+    },
+    {
+      "cmd": "UPDATE",
+      "name": "staff_update_assigned_issues",
+      "roles": "{authenticated}",
+      "schema": "public",
+      "relation": "complaint_issues",
+      "permissive": "PERMISSIVE"
+    },
+    {
+      "cmd": "ALL",
+      "name": "admin_manage_notifications",
+      "roles": "{authenticated}",
+      "schema": "public",
+      "relation": "complaint_notification_outbox",
+      "permissive": "PERMISSIVE"
+    },
+    {
+      "cmd": "SELECT",
+      "name": "Citizens can select own complaint timeline",
+      "roles": "{authenticated}",
+      "schema": "public",
+      "relation": "complaint_timeline_events",
+      "permissive": "PERMISSIVE"
+    },
+    {
+      "cmd": "SELECT",
+      "name": "Main admins can select all timeline events",
+      "roles": "{authenticated}",
+      "schema": "public",
+      "relation": "complaint_timeline_events",
+      "permissive": "PERMISSIVE"
+    },
+    {
+      "cmd": "SELECT",
+      "name": "Staff can select assigned complaint timeline",
+      "roles": "{authenticated}",
+      "schema": "public",
+      "relation": "complaint_timeline_events",
+      "permissive": "PERMISSIVE"
+    },
+    {
+      "cmd": "SELECT",
+      "name": "Citizens can select own complaints",
+      "roles": "{authenticated}",
+      "schema": "public",
+      "relation": "complaints",
+      "permissive": "PERMISSIVE"
+    },
+    {
+      "cmd": "DELETE",
+      "name": "Main admins can delete complaints",
+      "roles": "{authenticated}",
+      "schema": "public",
+      "relation": "complaints",
+      "permissive": "PERMISSIVE"
+    },
+    {
+      "cmd": "INSERT",
+      "name": "Main admins can insert complaints",
+      "roles": "{authenticated}",
+      "schema": "public",
+      "relation": "complaints",
+      "permissive": "PERMISSIVE"
+    },
+    {
+      "cmd": "SELECT",
+      "name": "Main admins can select all complaints",
+      "roles": "{authenticated}",
+      "schema": "public",
+      "relation": "complaints",
+      "permissive": "PERMISSIVE"
+    },
+    {
+      "cmd": "UPDATE",
+      "name": "Main admins can update complaints",
+      "roles": "{authenticated}",
+      "schema": "public",
+      "relation": "complaints",
+      "permissive": "PERMISSIVE"
+    },
+    {
+      "cmd": "SELECT",
+      "name": "v1318_staff_case_read",
+      "roles": "{authenticated}",
+      "schema": "public",
+      "relation": "complaints",
+      "permissive": "PERMISSIVE"
+    },
+    {
+      "cmd": "SELECT",
+      "name": "Applicants can read own access requests",
+      "roles": "{public}",
+      "schema": "public",
+      "relation": "department_access_requests",
+      "permissive": "PERMISSIVE"
+    },
+    {
+      "cmd": "INSERT",
+      "name": "Applicants can submit clean pending access requests",
+      "roles": "{authenticated}",
+      "schema": "public",
+      "relation": "department_access_requests",
+      "permissive": "PERMISSIVE"
+    },
+    {
+      "cmd": "ALL",
+      "name": "Main admins can view and manage all access requests",
+      "roles": "{public}",
+      "schema": "public",
+      "relation": "department_access_requests",
+      "permissive": "PERMISSIVE"
+    },
+    {
+      "cmd": "ALL",
+      "name": "Main admins can view and manage all memberships",
+      "roles": "{public}",
+      "schema": "public",
+      "relation": "department_memberships",
+      "permissive": "PERMISSIVE"
+    },
+    {
+      "cmd": "SELECT",
+      "name": "Staff can read own active membership",
+      "roles": "{public}",
+      "schema": "public",
+      "relation": "department_memberships",
+      "permissive": "PERMISSIVE"
+    },
+    {
+      "cmd": "SELECT",
+      "name": "v1318_closure_review_read",
+      "roles": "{authenticated}",
+      "schema": "public",
+      "relation": "department_work_closure_reviews",
+      "permissive": "PERMISSIVE"
+    },
+    {
+      "cmd": "SELECT",
+      "name": "v1318_events_read",
+      "roles": "{authenticated}",
+      "schema": "public",
+      "relation": "department_work_events",
+      "permissive": "PERMISSIVE"
+    },
+    {
+      "cmd": "SELECT",
+      "name": "v1318_evidence_read",
+      "roles": "{authenticated}",
+      "schema": "public",
+      "relation": "department_work_evidence",
+      "permissive": "PERMISSIVE"
+    },
+    {
+      "cmd": "SELECT",
+      "name": "v1318_feedback_read",
+      "roles": "{authenticated}",
+      "schema": "public",
+      "relation": "department_work_feedback",
+      "permissive": "PERMISSIVE"
+    },
+    {
+      "cmd": "SELECT",
+      "name": "v1318_links_read",
+      "roles": "{authenticated}",
+      "schema": "public",
+      "relation": "department_work_order_reports",
+      "permissive": "PERMISSIVE"
+    },
+    {
+      "cmd": "SELECT",
+      "name": "v1318_orders_read",
+      "roles": "{authenticated}",
+      "schema": "public",
+      "relation": "department_work_orders",
+      "permissive": "PERMISSIVE"
+    },
+    {
+      "cmd": "SELECT",
+      "name": "Anyone can view active departments",
+      "roles": "{anon,authenticated}",
+      "schema": "public",
+      "relation": "departments",
+      "permissive": "PERMISSIVE"
+    },
+    {
+      "cmd": "ALL",
+      "name": "Main admins can manage departments",
+      "roles": "{authenticated}",
+      "schema": "public",
+      "relation": "departments",
+      "permissive": "PERMISSIVE"
+    },
+    {
+      "cmd": "SELECT",
+      "name": "incident_case_events_select",
+      "roles": "{authenticated}",
+      "schema": "public",
+      "relation": "incident_case_events",
+      "permissive": "PERMISSIVE"
+    },
+    {
+      "cmd": "SELECT",
+      "name": "incident_case_reports_select",
+      "roles": "{authenticated}",
+      "schema": "public",
+      "relation": "incident_case_reports",
+      "permissive": "PERMISSIVE"
+    },
+    {
+      "cmd": "SELECT",
+      "name": "incident_cases_dept_select",
+      "roles": "{authenticated}",
+      "schema": "public",
+      "relation": "incident_cases",
+      "permissive": "PERMISSIVE"
+    },
+    {
+      "cmd": "UPDATE",
+      "name": "incident_cases_dept_update",
+      "roles": "{authenticated}",
+      "schema": "public",
+      "relation": "incident_cases",
+      "permissive": "PERMISSIVE"
+    },
+    {
+      "cmd": "SELECT",
+      "name": "v23_heartbeat_read",
+      "roles": "{authenticated}",
+      "schema": "public",
+      "relation": "officer_activity_heartbeats",
+      "permissive": "PERMISSIVE"
+    },
+    {
+      "cmd": "SELECT",
+      "name": "v23_profile_read",
+      "roles": "{authenticated}",
+      "schema": "public",
+      "relation": "officer_profile_details",
+      "permissive": "PERMISSIVE"
+    },
+    {
+      "cmd": "SELECT",
+      "name": "v23_ranking_read",
+      "roles": "{authenticated}",
+      "schema": "public",
+      "relation": "officer_ranking_events",
+      "permissive": "PERMISSIVE"
+    },
+    {
+      "cmd": "SELECT",
+      "name": "v23_warning_read",
+      "roles": "{authenticated}",
+      "schema": "public",
+      "relation": "officer_warnings",
+      "permissive": "PERMISSIVE"
+    },
+    {
+      "cmd": "ALL",
+      "name": "Main admins can manage all profiles",
+      "roles": "{public}",
+      "schema": "public",
+      "relation": "profiles",
+      "permissive": "PERMISSIVE"
+    },
+    {
+      "cmd": "SELECT",
+      "name": "Users can read own profile",
+      "roles": "{public}",
+      "schema": "public",
+      "relation": "profiles",
+      "permissive": "PERMISSIVE"
+    },
+    {
+      "cmd": "UPDATE",
+      "name": "Users can update own display profile",
+      "roles": "{authenticated}",
+      "schema": "public",
+      "relation": "profiles",
+      "permissive": "PERMISSIVE"
+    },
+    {
+      "cmd": "UPDATE",
+      "name": "v23_notifications_mark_read",
+      "roles": "{authenticated}",
+      "schema": "public",
+      "relation": "staff_notifications",
+      "permissive": "PERMISSIVE"
+    },
+    {
+      "cmd": "SELECT",
+      "name": "v23_notifications_read",
+      "roles": "{authenticated}",
+      "schema": "public",
+      "relation": "staff_notifications",
+      "permissive": "PERMISSIVE"
+    },
+    {
+      "cmd": "SELECT",
+      "name": "v23_deadline_read",
+      "roles": "{authenticated}",
+      "schema": "public",
+      "relation": "work_order_deadline_history",
+      "permissive": "PERMISSIVE"
+    },
+    {
+      "cmd": "SELECT",
+      "name": "Authorized complaint evidence downloads",
+      "roles": "{authenticated}",
+      "schema": "storage",
+      "relation": "objects",
+      "permissive": "PERMISSIVE"
+    },
+    {
+      "cmd": "SELECT",
+      "name": "v1318_private_proof_download",
+      "roles": "{authenticated}",
+      "schema": "storage",
+      "relation": "objects",
+      "permissive": "PERMISSIVE"
+    },
+    {
+      "cmd": "INSERT",
+      "name": "v23_profile_photo_insert",
+      "roles": "{authenticated}",
+      "schema": "storage",
+      "relation": "objects",
+      "permissive": "PERMISSIVE"
+    },
+    {
+      "cmd": "SELECT",
+      "name": "v23_profile_photo_select",
+      "roles": "{authenticated}",
+      "schema": "storage",
+      "relation": "objects",
+      "permissive": "PERMISSIVE"
+    }
+  ],
+  "routines": [
+    {
+      "anon": false,
+      "args": "uuid, text, text, text, text, text",
+      "name": "v26_update_complaint_status",
+      "schema": "app_private",
+      "definer": true,
+      "service_role": false,
+      "authenticated": false
+    },
+    {
+      "anon": false,
+      "args": "uuid, text",
+      "name": "v291_approve_resolution",
+      "schema": "app_private",
+      "definer": true,
+      "service_role": false,
+      "authenticated": false
+    },
+    {
+      "anon": false,
+      "args": "uuid, boolean, text",
+      "name": "v291_review_proof",
+      "schema": "app_private",
+      "definer": true,
+      "service_role": false,
+      "authenticated": false
+    },
+    {
+      "anon": false,
+      "args": "uuid",
+      "name": "v291_start_work",
+      "schema": "app_private",
+      "definer": true,
+      "service_role": false,
+      "authenticated": false
+    },
+    {
+      "anon": false,
+      "args": "uuid, text, text[], text",
+      "name": "admin_decide_ai_classification_review",
+      "schema": "public",
+      "definer": true,
+      "service_role": true,
+      "authenticated": true
+    },
+    {
+      "anon": false,
+      "args": "uuid, text, text, text",
+      "name": "admin_provision_department_staff",
+      "schema": "public",
+      "definer": true,
+      "service_role": true,
+      "authenticated": false
+    },
+    {
+      "anon": false,
+      "args": "uuid, text, text",
+      "name": "admin_reassign_complaint",
+      "schema": "public",
+      "definer": true,
+      "service_role": true,
+      "authenticated": true
+    },
+    {
+      "anon": false,
+      "args": "uuid",
+      "name": "approve_access_request",
+      "schema": "public",
+      "definer": true,
+      "service_role": true,
+      "authenticated": true
+    },
+    {
+      "anon": false,
+      "args": "uuid",
+      "name": "can_view_complaint_evidence",
+      "schema": "public",
+      "definer": true,
+      "service_role": true,
+      "authenticated": true
+    },
+    {
+      "anon": false,
+      "args": "text",
+      "name": "check_auth_rate_limit",
+      "schema": "public",
+      "definer": true,
+      "service_role": true,
+      "authenticated": false
+    },
+    {
+      "anon": false,
+      "args": "text, text",
+      "name": "claim_guest_complaint",
+      "schema": "public",
+      "definer": true,
+      "service_role": true,
+      "authenticated": true
+    },
+    {
+      "anon": false,
+      "args": "uuid",
+      "name": "get_active_staff_department",
+      "schema": "public",
+      "definer": true,
+      "service_role": true,
+      "authenticated": true
+    },
+    {
+      "anon": false,
+      "args": "",
+      "name": "get_ai_classification_review_queue",
+      "schema": "public",
+      "definer": true,
+      "service_role": true,
+      "authenticated": true
+    },
+    {
+      "anon": true,
+      "args": "text",
+      "name": "get_guest_complaint_status",
+      "schema": "public",
+      "definer": true,
+      "service_role": true,
+      "authenticated": true
+    },
+    {
+      "anon": true,
+      "args": "",
+      "name": "handle_complaint_issues_updated_at",
+      "schema": "public",
+      "definer": false,
+      "service_role": true,
+      "authenticated": true
+    },
+    {
+      "anon": false,
+      "args": "",
+      "name": "handle_new_citizen_profile",
+      "schema": "public",
+      "definer": true,
+      "service_role": true,
+      "authenticated": false
+    },
+    {
+      "anon": false,
+      "args": "uuid",
+      "name": "is_main_admin",
+      "schema": "public",
+      "definer": true,
+      "service_role": true,
+      "authenticated": true
+    },
+    {
+      "anon": true,
+      "args": "text, integer",
+      "name": "public_karachi_issue_cells",
+      "schema": "public",
+      "definer": true,
+      "service_role": true,
+      "authenticated": true
+    },
+    {
+      "anon": false,
+      "args": "text, boolean",
+      "name": "record_auth_attempt",
+      "schema": "public",
+      "definer": true,
+      "service_role": true,
+      "authenticated": false
+    },
+    {
+      "anon": false,
+      "args": "uuid, text",
+      "name": "reject_access_request",
+      "schema": "public",
+      "definer": true,
+      "service_role": true,
+      "authenticated": true
+    },
+    {
+      "anon": true,
+      "args": "",
+      "name": "reject_contact_identifiers_from_complaint",
+      "schema": "public",
+      "definer": false,
+      "service_role": true,
+      "authenticated": true
+    },
+    {
+      "anon": false,
+      "args": "text, boolean",
+      "name": "reserve_complaint_intake_quota",
+      "schema": "public",
+      "definer": false,
+      "service_role": true,
+      "authenticated": false
+    },
+    {
+      "anon": false,
+      "args": "uuid, text",
+      "name": "revoke_staff_access",
+      "schema": "public",
+      "definer": true,
+      "service_role": true,
+      "authenticated": true
+    },
+    {
+      "anon": false,
+      "args": "text, uuid[], text",
+      "name": "staff_accept_department_report_batch",
+      "schema": "public",
+      "definer": true,
+      "service_role": true,
+      "authenticated": true
+    },
+    {
+      "anon": false,
+      "args": "uuid, text, text",
+      "name": "staff_accept_incident_case_reports",
+      "schema": "public",
+      "definer": true,
+      "service_role": true,
+      "authenticated": true
+    },
+    {
+      "anon": false,
+      "args": "uuid, text, text",
+      "name": "staff_flag_ai_classification_review",
+      "schema": "public",
+      "definer": true,
+      "service_role": true,
+      "authenticated": true
+    },
+    {
+      "anon": false,
+      "args": "uuid, text, text",
+      "name": "staff_override_complaint_priority",
+      "schema": "public",
+      "definer": true,
+      "service_role": true,
+      "authenticated": true
+    },
+    {
+      "anon": false,
+      "args": "uuid, text, text",
+      "name": "staff_review_and_assign_complaint",
+      "schema": "public",
+      "definer": true,
+      "service_role": true,
+      "authenticated": true
+    },
+    {
+      "anon": false,
+      "args": "uuid, text, text, text, text, text",
+      "name": "staff_update_complaint_status",
+      "schema": "public",
+      "definer": true,
+      "service_role": true,
+      "authenticated": true
+    },
+    {
+      "anon": false,
+      "args": "uuid, text, text, text, text, text, jsonb, boolean, text, text, text, text, text, text, text, text, numeric, boolean, boolean, text, text",
+      "name": "submit_citizen_complaint",
+      "schema": "public",
+      "definer": true,
+      "service_role": true,
+      "authenticated": false
+    },
+    {
+      "anon": false,
+      "args": "text, uuid, uuid[], text, uuid, timestamp with time zone, text",
+      "name": "v1318_assign_work",
+      "schema": "public",
+      "definer": true,
+      "service_role": true,
+      "authenticated": true
+    },
+    {
+      "anon": false,
+      "args": "text",
+      "name": "v1318_can_download_proof",
+      "schema": "public",
+      "definer": true,
+      "service_role": true,
+      "authenticated": true
+    },
+    {
+      "anon": false,
+      "args": "uuid",
+      "name": "v1318_can_view_order",
+      "schema": "public",
+      "definer": true,
+      "service_role": true,
+      "authenticated": true
+    },
+    {
+      "anon": false,
+      "args": "uuid, uuid, text, text",
+      "name": "v1318_citizen_feedback",
+      "schema": "public",
+      "definer": true,
+      "service_role": true,
+      "authenticated": true
+    },
+    {
+      "anon": false,
+      "args": "uuid, text",
+      "name": "v1318_close_verified_order",
+      "schema": "public",
+      "definer": true,
+      "service_role": true,
+      "authenticated": true
+    },
+    {
+      "anon": false,
+      "args": "uuid, boolean",
+      "name": "v1318_decide_extension",
+      "schema": "public",
+      "definer": true,
+      "service_role": true,
+      "authenticated": true
+    },
+    {
+      "anon": false,
+      "args": "text",
+      "name": "v1318_department_team",
+      "schema": "public",
+      "definer": true,
+      "service_role": true,
+      "authenticated": true
+    },
+    {
+      "anon": false,
+      "args": "text",
+      "name": "v1318_is_department_head",
+      "schema": "public",
+      "definer": true,
+      "service_role": true,
+      "authenticated": true
+    },
+    {
+      "anon": false,
+      "args": "uuid",
+      "name": "v1318_my_work_proofs",
+      "schema": "public",
+      "definer": true,
+      "service_role": true,
+      "authenticated": true
+    },
+    {
+      "anon": false,
+      "args": "uuid, uuid, text, text, integer, text, numeric, numeric, numeric, text, text, integer, text",
+      "name": "v1318_record_proof",
+      "schema": "public",
+      "definer": true,
+      "service_role": true,
+      "authenticated": false
+    },
+    {
+      "anon": false,
+      "args": "uuid, timestamp with time zone, text",
+      "name": "v1318_request_extension",
+      "schema": "public",
+      "definer": true,
+      "service_role": true,
+      "authenticated": true
+    },
+    {
+      "anon": false,
+      "args": "uuid",
+      "name": "v1318_resolution_ready",
+      "schema": "public",
+      "definer": true,
+      "service_role": true,
+      "authenticated": false
+    },
+    {
+      "anon": false,
+      "args": "uuid, boolean, text",
+      "name": "v1318_review_proof",
+      "schema": "public",
+      "definer": true,
+      "service_role": true,
+      "authenticated": true
+    },
+    {
+      "anon": false,
+      "args": "uuid, text",
+      "name": "v1318_set_staff_role",
+      "schema": "public",
+      "definer": true,
+      "service_role": true,
+      "authenticated": true
+    },
+    {
+      "anon": false,
+      "args": "",
+      "name": "v1318_staff_update_guard",
+      "schema": "public",
+      "definer": true,
+      "service_role": true,
+      "authenticated": false
+    },
+    {
+      "anon": false,
+      "args": "uuid",
+      "name": "v1318_start_work",
+      "schema": "public",
+      "definer": true,
+      "service_role": true,
+      "authenticated": true
+    },
+    {
+      "anon": false,
+      "args": "uuid",
+      "name": "v14_my_work_proofs",
+      "schema": "public",
+      "definer": true,
+      "service_role": true,
+      "authenticated": true
+    },
+    {
+      "anon": false,
+      "args": "text, uuid, uuid, text, text",
+      "name": "v16_attach_report_to_work_order",
+      "schema": "public",
+      "definer": true,
+      "service_role": true,
+      "authenticated": true
+    },
+    {
+      "anon": false,
+      "args": "text, uuid, uuid, timestamp with time zone, text, text, text, uuid[]",
+      "name": "v16_create_work_order_with_advisory",
+      "schema": "public",
+      "definer": true,
+      "service_role": true,
+      "authenticated": true
+    },
+    {
+      "anon": false,
+      "args": "text",
+      "name": "v16_department_officers",
+      "schema": "public",
+      "definer": true,
+      "service_role": true,
+      "authenticated": true
+    },
+    {
+      "anon": false,
+      "args": "text, uuid, uuid, text",
+      "name": "v16_detach_report_from_work_order",
+      "schema": "public",
+      "definer": true,
+      "service_role": true,
+      "authenticated": true
+    },
+    {
+      "anon": false,
+      "args": "text, uuid, numeric, boolean",
+      "name": "v16_find_candidate_orders",
+      "schema": "public",
+      "definer": true,
+      "service_role": true,
+      "authenticated": true
+    },
+    {
+      "anon": false,
+      "args": "text, uuid, uuid, text",
+      "name": "v16_reassign_work_order_officer",
+      "schema": "public",
+      "definer": true,
+      "service_role": true,
+      "authenticated": true
+    },
+    {
+      "anon": false,
+      "args": "text, text",
+      "name": "v16_resolve_staff_login_email",
+      "schema": "public",
+      "definer": true,
+      "service_role": true,
+      "authenticated": false
+    },
+    {
+      "anon": false,
+      "args": "uuid, text, text",
+      "name": "v16_staff_operational_access",
+      "schema": "public",
+      "definer": true,
+      "service_role": true,
+      "authenticated": true
+    },
+    {
+      "anon": false,
+      "args": "text, uuid, text, text, text, text",
+      "name": "v16_sync_complaint_to_work_order",
+      "schema": "public",
+      "definer": true,
+      "service_role": true,
+      "authenticated": false
+    },
+    {
+      "anon": false,
+      "args": "",
+      "name": "v16_sync_work_report_department",
+      "schema": "public",
+      "definer": true,
+      "service_role": true,
+      "authenticated": false
+    },
+    {
+      "anon": false,
+      "args": "uuid",
+      "name": "v19_approve_resolution",
+      "schema": "public",
+      "definer": true,
+      "service_role": true,
+      "authenticated": true
+    },
+    {
+      "anon": false,
+      "args": "uuid, integer, text",
+      "name": "v19_extend_deadline",
+      "schema": "public",
+      "definer": true,
+      "service_role": true,
+      "authenticated": true
+    },
+    {
+      "anon": false,
+      "args": "uuid, text, text, text",
+      "name": "v19_issue_warning",
+      "schema": "public",
+      "definer": true,
+      "service_role": true,
+      "authenticated": true
+    },
+    {
+      "anon": false,
+      "args": "uuid, text, integer",
+      "name": "v19_return_correction",
+      "schema": "public",
+      "definer": true,
+      "service_role": true,
+      "authenticated": true
+    },
+    {
+      "anon": false,
+      "args": "uuid",
+      "name": "v19_start_work_order",
+      "schema": "public",
+      "definer": true,
+      "service_role": true,
+      "authenticated": true
+    },
+    {
+      "anon": false,
+      "args": "",
+      "name": "v23_capture_assigned_duration",
+      "schema": "public",
+      "definer": false,
+      "service_role": true,
+      "authenticated": false
+    },
+    {
+      "anon": false,
+      "args": "text, text",
+      "name": "v23_record_officer_heartbeat",
+      "schema": "public",
+      "definer": true,
+      "service_role": true,
+      "authenticated": true
+    },
+    {
+      "anon": false,
+      "args": "uuid, uuid, uuid, text, text, integer, text, text, text, integer, text",
+      "name": "v23_record_verified_proof",
+      "schema": "public",
+      "definer": true,
+      "service_role": true,
+      "authenticated": false
+    },
+    {
+      "anon": false,
+      "args": "uuid, text, text",
+      "name": "v23_reserve_officer_otp",
+      "schema": "public",
+      "definer": true,
+      "service_role": true,
+      "authenticated": false
+    },
+    {
+      "anon": false,
+      "args": "uuid, text, text",
+      "name": "v23_review_officer_profile_photo",
+      "schema": "public",
+      "definer": true,
+      "service_role": true,
+      "authenticated": true
+    },
+    {
+      "anon": false,
+      "args": "jsonb, numeric, numeric, text, text, integer",
+      "name": "v23_submit_citizen_with_evidence",
+      "schema": "public",
+      "definer": true,
+      "service_role": true,
+      "authenticated": false
+    },
+    {
+      "anon": false,
+      "args": "jsonb, numeric, numeric",
+      "name": "v23_submit_citizen_with_location",
+      "schema": "public",
+      "definer": true,
+      "service_role": true,
+      "authenticated": false
+    },
+    {
+      "anon": false,
+      "args": "text",
+      "name": "v23_submit_officer_profile_photo",
+      "schema": "public",
+      "definer": true,
+      "service_role": true,
+      "authenticated": true
+    },
+    {
+      "anon": false,
+      "args": "",
+      "name": "v23_sync_reviewed_order_issues",
+      "schema": "public",
+      "definer": true,
+      "service_role": true,
+      "authenticated": false
+    },
+    {
+      "anon": false,
+      "args": "uuid, uuid, text",
+      "name": "v23_verify_officer_otp",
+      "schema": "public",
+      "definer": true,
+      "service_role": true,
+      "authenticated": false
+    },
+    {
+      "anon": false,
+      "args": "uuid, numeric, numeric, numeric, timestamp with time zone",
+      "name": "v23_verify_work_location",
+      "schema": "public",
+      "definer": true,
+      "service_role": true,
+      "authenticated": true
+    },
+    {
+      "anon": false,
+      "args": "text, text, text",
+      "name": "v24_staff_login_prepare",
+      "schema": "public",
+      "definer": true,
+      "service_role": true,
+      "authenticated": false
+    }
+  ],
+  "relations": [
+    {
+      "rls": true,
+      "kind": "r",
+      "name": "complaint_intake_rate_limits",
+      "schema": "app_private",
+      "security_invoker": false
+    },
+    {
+      "rls": true,
+      "kind": "r",
+      "name": "v24_staff_login_quota",
+      "schema": "app_private",
+      "security_invoker": false
+    },
+    {
+      "rls": true,
+      "kind": "r",
+      "name": "access_audit_log",
+      "schema": "public",
+      "security_invoker": false
+    },
+    {
+      "rls": true,
+      "kind": "r",
+      "name": "ai_classification_reviews",
+      "schema": "public",
+      "security_invoker": false
+    },
+    {
+      "rls": true,
+      "kind": "r",
+      "name": "auth_rate_limits",
+      "schema": "public",
+      "security_invoker": false
+    },
+    {
+      "rls": true,
+      "kind": "r",
+      "name": "case_batch_operations",
+      "schema": "public",
+      "security_invoker": false
+    },
+    {
+      "rls": true,
+      "kind": "r",
+      "name": "complaint_audit_logs",
+      "schema": "public",
+      "security_invoker": false
+    },
+    {
+      "rls": true,
+      "kind": "r",
+      "name": "complaint_citizen_private",
+      "schema": "public",
+      "security_invoker": false
+    },
+    {
+      "rls": true,
+      "kind": "r",
+      "name": "complaint_evidence",
+      "schema": "public",
+      "security_invoker": false
+    },
+    {
+      "rls": true,
+      "kind": "r",
+      "name": "complaint_geo_points",
+      "schema": "public",
+      "security_invoker": false
+    },
+    {
+      "rls": true,
+      "kind": "r",
+      "name": "complaint_issues",
+      "schema": "public",
+      "security_invoker": false
+    },
+    {
+      "rls": true,
+      "kind": "r",
+      "name": "complaint_notification_outbox",
+      "schema": "public",
+      "security_invoker": false
+    },
+    {
+      "rls": true,
+      "kind": "r",
+      "name": "complaint_timeline_events",
+      "schema": "public",
+      "security_invoker": false
+    },
+    {
+      "rls": true,
+      "kind": "r",
+      "name": "complaints",
+      "schema": "public",
+      "security_invoker": false
+    },
+    {
+      "rls": true,
+      "kind": "r",
+      "name": "department_access_requests",
+      "schema": "public",
+      "security_invoker": false
+    },
+    {
+      "rls": false,
+      "kind": "v",
+      "name": "department_complaints_view",
+      "schema": "public",
+      "security_invoker": true
+    },
+    {
+      "rls": true,
+      "kind": "r",
+      "name": "department_memberships",
+      "schema": "public",
+      "security_invoker": false
+    },
+    {
+      "rls": true,
+      "kind": "r",
+      "name": "department_work_closure_reviews",
+      "schema": "public",
+      "security_invoker": false
+    },
+    {
+      "rls": true,
+      "kind": "r",
+      "name": "department_work_events",
+      "schema": "public",
+      "security_invoker": false
+    },
+    {
+      "rls": true,
+      "kind": "r",
+      "name": "department_work_evidence",
+      "schema": "public",
+      "security_invoker": false
+    },
+    {
+      "rls": true,
+      "kind": "r",
+      "name": "department_work_feedback",
+      "schema": "public",
+      "security_invoker": false
+    },
+    {
+      "rls": true,
+      "kind": "r",
+      "name": "department_work_order_reports",
+      "schema": "public",
+      "security_invoker": false
+    },
+    {
+      "rls": true,
+      "kind": "r",
+      "name": "department_work_orders",
+      "schema": "public",
+      "security_invoker": false
+    },
+    {
+      "rls": true,
+      "kind": "r",
+      "name": "departments",
+      "schema": "public",
+      "security_invoker": false
+    },
+    {
+      "rls": true,
+      "kind": "r",
+      "name": "incident_case_events",
+      "schema": "public",
+      "security_invoker": false
+    },
+    {
+      "rls": true,
+      "kind": "r",
+      "name": "incident_case_reports",
+      "schema": "public",
+      "security_invoker": false
+    },
+    {
+      "rls": true,
+      "kind": "r",
+      "name": "incident_cases",
+      "schema": "public",
+      "security_invoker": false
+    },
+    {
+      "rls": true,
+      "kind": "r",
+      "name": "officer_activity_heartbeats",
+      "schema": "public",
+      "security_invoker": false
+    },
+    {
+      "rls": true,
+      "kind": "r",
+      "name": "officer_onboarding_otps",
+      "schema": "public",
+      "security_invoker": false
+    },
+    {
+      "rls": true,
+      "kind": "r",
+      "name": "officer_profile_details",
+      "schema": "public",
+      "security_invoker": false
+    },
+    {
+      "rls": true,
+      "kind": "r",
+      "name": "officer_ranking_events",
+      "schema": "public",
+      "security_invoker": false
+    },
+    {
+      "rls": true,
+      "kind": "r",
+      "name": "officer_warnings",
+      "schema": "public",
+      "security_invoker": false
+    },
+    {
+      "rls": true,
+      "kind": "r",
+      "name": "profiles",
+      "schema": "public",
+      "security_invoker": false
+    },
+    {
+      "rls": true,
+      "kind": "r",
+      "name": "staff_batch_acceptance_requests",
+      "schema": "public",
+      "security_invoker": false
+    },
+    {
+      "rls": true,
+      "kind": "r",
+      "name": "staff_notifications",
+      "schema": "public",
+      "security_invoker": false
+    },
+    {
+      "rls": true,
+      "kind": "r",
+      "name": "v16_assignment_operations",
+      "schema": "public",
+      "security_invoker": false
+    },
+    {
+      "rls": false,
+      "kind": "v",
+      "name": "v23_operational_cases_view",
+      "schema": "public",
+      "security_invoker": true
+    },
+    {
+      "rls": true,
+      "kind": "r",
+      "name": "v23_work_location_verifications",
+      "schema": "public",
+      "security_invoker": false
+    },
+    {
+      "rls": true,
+      "kind": "r",
+      "name": "work_order_deadline_history",
+      "schema": "public",
+      "security_invoker": false
+    }
+  ]
+}

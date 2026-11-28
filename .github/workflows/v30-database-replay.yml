@@ -1,0 +1,59 @@
+name: V30 disposable database replay (no deployment)
+on:
+  push:
+    branches: [fix/v30-3-migration-source-recovery]
+    paths:
+      - 'docs/database-recovery/**'
+      - 'scripts/prepare-recovery-bootstrap.mjs'
+      - 'scripts/compare-recovery-catalog.mjs'
+      - 'supabase/tests/v30_4_guest_claim_security.sql'
+      - '.github/workflows/v30-database-replay.yml'
+permissions:
+  contents: read
+concurrency:
+  group: v30-db-replay
+  cancel-in-progress: true
+jobs:
+  local-replay:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+      - uses: supabase/setup-cli@v1
+        with:
+          version: 2.122.1
+      - name: Verify recovered SQL sources
+        run: node scripts/verify-migration-recovery.mjs
+      - name: Prepare isolated candidate
+        shell: bash
+        run: |
+          set -euo pipefail
+          WORKSPACE="$(mktemp -d)"
+          echo "RECOVERY_WORKSPACE=$WORKSPACE" >> "$GITHUB_ENV"
+          (cd "$WORKSPACE" && supabase init)
+          node scripts/prepare-recovery-bootstrap.mjs "$WORKSPACE"
+          cat "$WORKSPACE/candidate-replay-plan.json"
+      - name: Replay migrations on disposable local database
+        shell: bash
+        run: |
+          set -euo pipefail
+          unset SUPABASE_ACCESS_TOKEN SUPABASE_DB_PASSWORD
+          cd "$RECOVERY_WORKSPACE"
+          supabase db start
+      - name: Compare local catalog with staging metadata snapshot
+        shell: bash
+        run: |
+          set -euo pipefail
+          psql 'postgresql://postgres:postgres@127.0.0.1:54322/postgres' -v ON_ERROR_STOP=1 -At -f docs/database-recovery/recovery-catalog.sql > "$RECOVERY_WORKSPACE/local-catalog.json"
+          node scripts/compare-recovery-catalog.mjs "$RECOVERY_WORKSPACE/local-catalog.json"
+      - name: Run rollback-only guest claim security assertions
+        if: success()
+        run: psql 'postgresql://postgres:postgres@127.0.0.1:54322/postgres' -v ON_ERROR_STOP=1 -f supabase/tests/v30_4_guest_claim_security.sql
+      - name: Stop disposable database
+        if: always() && env.RECOVERY_WORKSPACE != ''
+        run: cd "$RECOVERY_WORKSPACE" && supabase stop --no-backup
