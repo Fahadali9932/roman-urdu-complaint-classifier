@@ -237,6 +237,7 @@ export const DepartmentDashboardPage: React.FC = () => {
       }
     >
   >(() => {
+    if (isSupabaseConfigured()) return {};
     try {
       if (typeof window !== 'undefined' && window.localStorage) {
         const raw = localStorage.getItem('awaaz_dept_priority_overrides');
@@ -249,12 +250,15 @@ export const DepartmentDashboardPage: React.FC = () => {
   });
 
   const handleOverridePriority = async (refNumber: string, newPriority: PriorityLevel, reason: string) => {
-    if (departmentId) {
-      try {
-        await complaintService.overrideComplaintPriority(departmentId, refNumber, newPriority, reason);
-      } catch (err: any) {
-        console.warn('Backend override call failed, storing locally:', err?.message);
-      }
+    if (!departmentId) throw new Error('A department session is required.');
+    const result = await complaintService.overrideComplaintPriority(departmentId, refNumber, newPriority, reason);
+    if (!result.success) throw new Error(result.error || 'Priority adjustment rejected.');
+    if (isSupabaseConfigured()) {
+      if (!result.complaint) throw new Error('Server confirmation unavailable. Refresh before retrying.');
+      const confirmed = result.complaint;
+      setComplaints(prev => prev.map(c => c.referenceNumber === refNumber ? confirmed : c));
+      setReviewComplaints(prev => prev.map(c => c.referenceNumber === refNumber ? confirmed : c));
+      return;
     }
 
     const updatedRecord = {
@@ -427,7 +431,7 @@ export const DepartmentDashboardPage: React.FC = () => {
   // Merge manual priority overrides with complaints data
   const augmentedComplaints = useMemo(() => {
     return complaints.map((c) => {
-      const override = priorityOverrides[c.referenceNumber];
+      const override = isSupabaseConfigured() ? undefined : priorityOverrides[c.referenceNumber];
       if (override) {
         return {
           ...c,
@@ -440,7 +444,7 @@ export const DepartmentDashboardPage: React.FC = () => {
 
   const augmentedReviewComplaints = useMemo(() => {
     return reviewComplaints.map((c) => {
-      const override = priorityOverrides[c.referenceNumber];
+      const override = isSupabaseConfigured() ? undefined : priorityOverrides[c.referenceNumber];
       if (override) {
         return {
           ...c,

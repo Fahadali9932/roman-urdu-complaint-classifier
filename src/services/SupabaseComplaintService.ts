@@ -609,16 +609,14 @@ export class SupabaseComplaintService implements IComplaintService {
         p_new_priority: newPriority,
         p_reason: reason.trim(),
       });
-      if (error) {
-        console.warn('Supabase RPC staff_override_complaint_priority error, falling back:', error.message);
-        return fallback.overrideComplaintPriority(departmentId, referenceNumber, newPriority, reason);
-      }
-
+      if (error) throw new Error(error.message);
       const refreshed = await this.getDepartmentComplaintByReference(departmentId, referenceNumber);
-      return { success: true, complaint: refreshed ?? item };
+      if (!refreshed || refreshed.manualPriority !== newPriority) {
+        return {success:false,error:'Priority could not be verified. Refresh the complaint before retrying.'};
+      }
+      return { success: true, complaint: refreshed };
     } catch (err: any) {
-      console.warn('RPC invocation failed, using fallback:', err?.message);
-      return fallback.overrideComplaintPriority(departmentId, referenceNumber, newPriority, reason);
+      return {success:false,error:err?.message || 'Priority adjustment was not confirmed.'};
     }
   }
 }

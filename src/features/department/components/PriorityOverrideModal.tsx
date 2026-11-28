@@ -5,7 +5,7 @@ import { ShieldCheck, X, AlertTriangle } from 'lucide-react';
 interface PriorityOverrideModalProps {
   referenceNumber: string;
   currentEval: PriorityEvaluation;
-  onSaveOverride: (newPriority: PriorityLevel, reason: string) => void;
+  onSaveOverride: (newPriority: PriorityLevel, reason: string) => void | Promise<void>;
   onClose: () => void;
 }
 
@@ -46,15 +46,22 @@ export const PriorityOverrideModal: React.FC<PriorityOverrideModalProps> = ({
   const [reason, setReason] = useState('');
   const [error, setError] = useState<string | null>(null);
 
-  const handleSubmit = (e: React.FormEvent) => {
+  const [saving, setSaving] = useState(false);
+  const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!reason.trim()) {
       setError('A mandatory justification note is required to modify complaint priority.');
       return;
     }
     setError(null);
-    onSaveOverride(selectedPriority, reason.trim());
-    onClose();
+    if (saving) return;
+    setSaving(true);
+    try {
+      await onSaveOverride(selectedPriority, reason.trim());
+      onClose();
+    } catch (err) {
+      setError(err instanceof Error ? err.message : 'Priority adjustment was not confirmed.');
+    } finally { setSaving(false); }
   };
 
   return (
@@ -174,9 +181,10 @@ export const PriorityOverrideModal: React.FC<PriorityOverrideModalProps> = ({
             </button>
             <button
               type="submit"
+              disabled={saving}
               className="px-5 py-2.5 rounded-xl text-xs font-bold bg-[var(--dept-accent)] hover:opacity-90 text-white shadow-sm transition-all cursor-pointer flex items-center gap-2"
             >
-              Save Priority Adjustment
+              {saving ? 'Saving…' : 'Save Priority Adjustment'}
             </button>
           </div>
         </form>
