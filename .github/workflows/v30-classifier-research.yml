@@ -1,0 +1,30 @@
+name: V30.5 independent-issue research (no promotion)
+on:
+  push:
+    branches: [fix/v30-3-migration-source-recovery]
+    paths:
+      - 'src/services/v30_5/**'
+      - 'src/test/V30IndependentRecovery.test.ts'
+      - 'scripts/evaluate-v30-5-recovery.mjs'
+      - '.github/workflows/v30-classifier-research.yml'
+permissions:
+  contents: read
+jobs:
+  research:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+      - run: npm ci
+      - run: node scripts/verify_frozen_classifier_artifacts.mjs
+      - run: npx tsc -b
+      - run: npx vitest run src/test/V30IndependentRecovery.test.ts
+      - name: Evaluate unchanged holdouts (release gate stays red until passed)
+        run: npm exec --yes --package=tsx@4.20.6 -- tsx scripts/evaluate-v30-5-recovery.mjs
+      - if: always()
+        run: node scripts/verify_frozen_classifier_artifacts.mjs
