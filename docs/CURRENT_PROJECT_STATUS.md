@@ -5,7 +5,18 @@ Verified on **28 November 2026 (Pakistan time)**. Internal delivery target:
 This document distinguishes inspected source, automated checks, and unverified
 hosted behavior. Update it after every significant verified milestone.
 
-## Current verification — V36 Final Project Completion & Controlled Release
+## Current verification — V37 Final Corrections & Release Verification
+
+**Master Milestone Completed:** All remaining release blockers identified by external audit have been resolved and verified on branch `feature/v37-final-corrections` (commit `93faee5` and checkpoint tag `checkpoint/pre-v37-corrections`):
+- **Database Security Hardening:** Applied migration `20261128224500_v37_harden_priority_override.sql` to live staging (`jvbulmmdwovtgaxojxhn`). Hardened `staff_override_complaint_priority` with `SET search_path = ''`, explicit NULL evaluation checks (`22004`), domain validation (`22023`), and caller authorization rejections (`42501`). All 57 Supabase advisories accounted for in real staging tests (`tests/edge/v36-security-advisory-audit.mjs` and `supabase/tests/v37_priority_override_and_advisory_verification.sql`).
+- **Authenticated Visual QA (40/40 Viewports):** Captured 40 real authenticated browser screenshots using headless Chrome CDP with live elevated AAL2 MFA staging sessions across Citizen (`/dashboard`), KMC Head (`/department/head`), KMC Officer (`/department/officer`), Admin Requests (`/admin/requests`), and Admin AI (`/admin/ai`) in 4 viewports (1440, 768, 390, 320) in both light and dark themes. 100% pass rate with 0 horizontal overflows and 0 login redirects (`docs/v37_qa/qa_manifest.json`).
+- **Classifier Scope & Routing Guard Safety:** Academic scope confirmed as single and dual departmental routing (Run004 & Run006). 3+ department safety is enforced deterministically by the routing layer (`applyV30_1RoutingGuard` in `submit-classified-complaint`), withholding multi-issue cases from automatic queues (`departments = []`) and holding them for human review (`needs_review = true`). Vitest benchmark suite (2/2) and routing guard edge tests (25/25) verified.
+- **Candidate Hosting Reconciliation:** Reconciled `dist/` vs `dist-public-candidate/`. Generated 5 pre-rendered static HTML routes, `_headers`, `robots.txt`, and `sitemap.xml` for origin `https://awaaz-e-awam.pages.dev`. Documented Cloudflare Pages hostname reservation mechanics (DNS NXDOMAIN vs global project namespace). Verified `<title>Awaaz-e-Awam</title>`.
+- **Physical Device Runbook:** Authored field-testing procedure for physical Android and iOS smartphones in Karachi covering hardware camera permissions, rear-lens selection, GNSS fix, and Sindh geo-fence validation.
+- **Master Corrective Report:** Published in `docs/final/V37_FINAL_CORRECTIVE_REPORT.md`.
+- **Financial Spend:** Total expenditure strictly **$0.00**.
+
+## Historical verification — V36 Final Project Completion & Controlled Release
 
 **Master Milestone Completed:** All technical, architectural, model, security, responsive, and release readiness gates have been verified and sealed in `docs/final/V36_FINAL_PROJECT_COMPLETION_REPORT.md` on branch `feature/v36-final-release-completion` (commit `117cda2`):
 - **Classifier Scope & Parity:** Frozen Run004 (`e4d0429...`) and Run006 models verified. Academic scope finalized at single complaints + up to 2 departments. 3+ departments safely held under review (`under_review`, `assigned_department_ids: []`) with candidate IDs preserved in metadata.
