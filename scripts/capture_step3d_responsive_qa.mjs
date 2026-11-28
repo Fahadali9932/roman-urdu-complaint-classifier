@@ -1,341 +1,115 @@
-import fs from 'fs';
-import path from 'path';
-import { spawn } from 'child_process';
-import { fileURLToPath } from 'url';
+// V29.1: capture real signed-in staging pages; no fabricated browser sessions.
+import fs from 'node:fs';
+import path from 'node:path';
+import os from 'node:os';
+import { spawn } from 'node:child_process';
+import { fileURLToPath } from 'node:url';
 
-const __dirname = path.dirname(fileURLToPath(import.meta.url));
-const CHROME_PATH = 'C:\\Program Files\\Google\\Chrome\\Application\\chrome.exe';
-const WORKTREE_DIR = path.join(__dirname, '..', 'docs', 'v29_step3d', 'screenshots');
-const ARTIFACT_DIR = 'C:/Users/Annihilation/.gemini/antigravity/brain/3caaefa1-3615-4655-86f5-c95c17bc0aa2/screenshots/step3d';
-const BASE_URL = 'http://127.0.0.1:5173';
-const CDP_PORT = 9288;
-
-if (!fs.existsSync(WORKTREE_DIR)) fs.mkdirSync(WORKTREE_DIR, { recursive: true });
-if (!fs.existsSync(ARTIFACT_DIR)) fs.mkdirSync(ARTIFACT_DIR, { recursive: true });
-
-function sleep(ms) {
-  return new Promise((r) => setTimeout(r, ms));
+const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
+const staging = 'https://jvbulmmdwovtgaxojxhn.supabase.co';
+const local = 'http://127.0.0.1:5173';
+const env = fs.readFileSync(path.join(root,'.env.local'),'utf8');
+const envValue = name => env.split(/\r?\n/).find(line => line.startsWith(name + '='))?.slice(name.length + 1).trim().replace(/^["']|["']$/g,'');
+if (envValue('VITE_SUPABASE_URL') !== staging) throw new Error('Refusing a non-staging environment.');
+const anon = envValue('VITE_SUPABASE_ANON_KEY');
+if (!anon) throw new Error('Missing staging publishable key.');
+const manifest = JSON.parse(fs.readFileSync(path.join(root,'.credentials','v25-step2-f27d9f3f4d46.json'),'utf8'));
+if (manifest.staging !== staging || manifest.marker !== 'awaaz-v25-step2-qa' || manifest.runId !== 'f27d9f3f4d46') throw new Error('Invalid QA fixture manifest.');
+const chrome = process.env.CHROME_PATH ?? (process.platform === 'win32' ? 'C:\\Program Files\\Google\\Chrome\\Application\\chrome.exe' : '/usr/bin/google-chrome');
+const out = path.join(root,'.credentials','v29-1-browser-qa');
+fs.mkdirSync(out,{recursive:true});
+const ports = [9288,9289,9290,9291];
+const viewports = [[1280,800],[768,1024],[390,844],[320,650]];
+const roles = [
+ {name:'citizen-a',role:'citizen',login:'/login',workspace:'/dashboard'},
+ {name:'kmc-head',role:'head',department:'kmc',login:'/department/login?dept=kmc',workspace:'/department'},
+ {name:'kmc-officer',role:'officer',department:'kmc',login:'/department/login?dept=kmc',workspace:'/department'},
+ {name:'admin',role:'main_admin',login:'/admin/login',workspace:'/admin/requests'},
+];
+const sleep=ms=>new Promise(r=>setTimeout(r,ms));
+const request=async url=>fetch(url,{signal:AbortSignal.timeout(3000)});
+async function poll(fn,ms,message) {
+ const end=Date.now()+ms;
+ while(Date.now()<end) {
+  try {const r=await fn();if(r)return r;}catch{}
+  await sleep(500);
+ }
+ throw new Error(message);
 }
-
-async function isPortResponding(url) {
-  try {
-    const res = await fetch(url);
-    return res.status < 500;
-  } catch {
-    return false;
+let vite;
+const records=[];
+async function runRole(item,index) {
+ const account=manifest.accounts.find(a=>a.name===item.name);
+ if(!account?.id)throw new Error('QA fixture missing: '+item.name);
+ const temp=fs.mkdtempSync(path.join(os.tmpdir(),'awaaz-real-qa-'));
+ const port=ports[index];
+ const processHandle=spawn(chrome,['--remote-debugging-address=127.0.0.1','--remote-debugging-port='+port,'--user-data-dir='+temp,'--no-first-run',local+item.login],{stdio:'ignore'});
+ let ws;
+ try {
+  const page=await poll(async()=>{const r=await request('http://127.0.0.1:'+port+'/json/list');const pages=await r.json();return pages.find(t=>t.type==='page'&&t.url.startsWith(local));},20000,'Chrome CDP unavailable.');
+  ws=new WebSocket(page.webSocketDebuggerUrl);
+  await new Promise((resolve,reject)=>{const timer=setTimeout(()=>reject(new Error('CDP connection timeout')),5000);ws.onopen=()=>{clearTimeout(timer);resolve();};ws.onerror=()=>{clearTimeout(timer);reject(new Error('CDP connection failed'));};});
+  let seq=0;
+  const waiting=new Map();
+  ws.onmessage=e=>{const msg=JSON.parse(e.data);if(waiting.has(msg.id)){waiting.get(msg.id)(msg);waiting.delete(msg.id);}};
+  const send=(method,params={})=>new Promise((resolve,reject)=>{const id=++seq;const timer=setTimeout(()=>{waiting.delete(id);reject(new Error('CDP command timed out: '+method));},10000);waiting.set(id,r=>{clearTimeout(timer);r.error?reject(new Error(r.error.message)):resolve(r.result);});ws.send(JSON.stringify({id,method,params}));});
+  await send('Page.enable');await send('Runtime.enable');
+  const evaluate=async(expression)=>{const r=await send('Runtime.evaluate',{expression,returnByValue:true,awaitPromise:true});if(r.exceptionDetails)throw new Error('Browser evaluation failed');return r.result.value;};
+  const verify=async()=>evaluate(`(async()=>{
+    const cfg=${JSON.stringify({staging,anon,accountId:account.id,role:item.role,department:item.department,workspace:item.workspace})};
+    const raw=localStorage.getItem('sb-jvbulmmdwovtgaxojxhn-auth-token');
+    if(!raw)return false;
+    const token=JSON.parse(raw)?.access_token;
+    if(!token)return false;
+    const head={apikey:cfg.anon,authorization:'Bearer '+token};
+    const u=await fetch(cfg.staging+'/auth/v1/user',{headers:head});
+    if(!u.ok)return false;
+    const user=await u.json();
+    if(user.id!==cfg.accountId)return false;
+    const p=await fetch(cfg.staging+'/rest/v1/profiles?select=role&id=eq.'+encodeURIComponent(user.id),{headers:head});
+    if(!p.ok)return false;
+    const profile=(await p.json())[0];
+    if(profile?.role!==(cfg.role==='citizen'?'citizen':cfg.role==='main_admin'?'main_admin':'department_staff'))return false;
+    if(cfg.role!=='citizen'){
+      const part=token.split('.')[1].replace(/-/g,'+').replace(/_/g,'/');
+      const jwt=JSON.parse(atob(part.padEnd(Math.ceil(part.length/4)*4,'=')));
+      if(jwt.aal!=='aal2')return false;
+      const rpc=cfg.role==='main_admin'?'is_main_admin':'v16_staff_operational_access';
+      const payload=cfg.role==='main_admin'?{p_user_id:user.id}:{p_user:user.id,p_department:cfg.department,p_required_role:cfg.role};
+      const check=await fetch(cfg.staging+'/rest/v1/rpc/'+rpc,{method:'POST',headers:{...head,'content-type':'application/json'},body:JSON.stringify(payload)});
+      if(!check.ok||(await check.json())!==true)return false;
+    }
+    return location.pathname===cfg.workspace;
+  })()`);
+  console.log('Sign in through the real browser as '+item.name+' using the local QA credentials; complete MFA if requested. No screenshots are taken during sign-in.');
+  await poll(verify,180000,'Real authenticated workspace verification timed out for '+item.name);
+  for(const [width,height] of viewports){
+   await send('Emulation.setDeviceMetricsOverride',{width,height,deviceScaleFactor:1,mobile:width<600});
+   await sleep(500);
+   if(!await verify())throw new Error('Authenticated role or route changed.');
+   const layout=await evaluate('({width:innerWidth,scrollWidth:document.documentElement.scrollWidth})');
+   if(layout.scrollWidth>layout.width+1)throw new Error('Horizontal overflow: '+item.name+' at '+width);
+   const png=await send('Page.captureScreenshot',{format:'png'});
+   const filename=item.name+'-'+width+'.png';
+   fs.writeFileSync(path.join(out,filename),Buffer.from(png.data,'base64'));
+   records.push({role:item.role,department:item.department??null,viewport:width,verified:true,overflow:false,screenshot:filename});
   }
+  console.log('Sign out using the real portal UI before continuing.');
+  await poll(async()=>evaluate("!localStorage.getItem('sb-jvbulmmdwovtgaxojxhn-auth-token')"),90000,'Real sign-out not verified.');
+ }finally{
+  try{ws?.close();}catch{}
+  processHandle.kill();
+  await sleep(500);
+  try{fs.rmSync(temp,{recursive:true,force:true});}catch{}
+ }
 }
-
-async function run() {
-  console.log('=== V29 STEP 3D: CAPTURING RESPONSIVE PORTAL INTEGRATION SCREENSHOTS ===\n');
-
-  let viteProcess = null;
-  const isViteUp = await isPortResponding(`${BASE_URL}/`);
-  if (!isViteUp) {
-    console.log('Starting local Vite dev server on port 5173...');
-    const viteBin = path.join(__dirname, '..', 'node_modules', 'vite', 'bin', 'vite.js');
-    viteProcess = spawn(process.execPath, [viteBin, '--port', '5173'], {
-      cwd: path.join(__dirname, '..'),
-      stdio: 'pipe',
-    });
-
-    viteProcess.stdout?.on('data', (d) => {
-      const msg = d.toString();
-      if (msg.includes('Local:')) {
-        console.log('Vite output:', msg.trim());
-      }
-    });
-
-    viteProcess.stderr?.on('data', (d) => {
-      console.error('Vite err:', d.toString());
-    });
-
-    let viteReady = false;
-    for (let i = 0; i < 40; i++) {
-      await sleep(500);
-      if (await isPortResponding(`${BASE_URL}/`)) {
-        viteReady = true;
-        console.log('Vite server is ready on http://127.0.0.1:5173');
-        break;
-      }
-    }
-    if (!viteReady) {
-      console.error('Failed to start Vite server.');
-      if (viteProcess) viteProcess.kill();
-      process.exit(1);
-    }
-  } else {
-    console.log('Vite server already running on http://127.0.0.1:5173');
-  }
-
-  const tempDir = path.join(process.env.TEMP || 'C:\\Temp', 'chrome_v29_step3d_' + Date.now());
-  const chromeProcess = spawn(
-    CHROME_PATH,
-    [
-      '--headless=new',
-      `--remote-debugging-port=${CDP_PORT}`,
-      '--disable-gpu',
-      '--no-sandbox',
-      '--hide-scrollbars',
-      `--user-data-dir=${tempDir}`,
-      `${BASE_URL}/`,
-    ],
-    { detached: true, stdio: 'ignore' }
-  );
-
-  let connected = false;
-  for (let i = 0; i < 30; i++) {
-    await sleep(400);
-    try {
-      const res = await fetch(`http://127.0.0.1:${CDP_PORT}/json/version`);
-      if (res.ok) {
-        console.log(`Connected to Chrome CDP on port ${CDP_PORT}`);
-        connected = true;
-        break;
-      }
-    } catch {}
-  }
-
-  if (!connected) {
-    console.error('Failed to connect to headless Chrome.');
-    if (viteProcess) viteProcess.kill();
-    process.exit(1);
-  }
-
-  const targetsRes = await fetch(`http://127.0.0.1:${CDP_PORT}/json/list`);
-  const targets = await targetsRes.json();
-  const pageTarget = targets.find((t) => t.type === 'page') || targets[0];
-  const wsUrl = pageTarget.webSocketDebuggerUrl;
-
-  const ws = new WebSocket(wsUrl);
-  await new Promise((resolve) => (ws.onopen = resolve));
-
-  let idCounter = 1;
-  const pending = new Map();
-
-  ws.onmessage = (event) => {
-    const data = JSON.parse(event.data);
-    if (data.id && pending.has(data.id)) {
-      pending.get(data.id)(data);
-      pending.delete(data.id);
-    }
-  };
-
-  function send(method, params = {}) {
-    return new Promise((resolve, reject) => {
-      const id = idCounter++;
-      pending.set(id, (res) => {
-        if (res.error) reject(new Error(res.error.message || JSON.stringify(res.error)));
-        else resolve(res.result);
-      });
-      ws.send(JSON.stringify({ id, method, params }));
-    });
-  }
-
-  await send('Page.enable');
-  await send('DOM.enable');
-  await send('Runtime.enable');
-
-  async function setViewport(width, height) {
-    await send('Emulation.setDeviceMetricsOverride', {
-      width,
-      height,
-      deviceScaleFactor: 1,
-      mobile: width < 600,
-    });
-    await sleep(300);
-  }
-
-  async function navigate(url, waitMs = 1500) {
-    await send('Page.navigate', { url });
-    await sleep(waitMs);
-  }
-
-  async function evalJs(expr) {
-    return send('Runtime.evaluate', { expression: expr, returnByValue: true });
-  }
-
-  async function capture(filename, width = 1280, height = 800) {
-    await setViewport(width, height);
-    await sleep(500);
-    const result = await send('Page.captureScreenshot', { format: 'png' });
-    const buffer = Buffer.from(result.data, 'base64');
-    const localPath = path.join(WORKTREE_DIR, filename);
-    const artPath = path.join(ARTIFACT_DIR, filename);
-    fs.writeFileSync(localPath, buffer);
-    fs.writeFileSync(artPath, buffer);
-    console.log(`✓ Saved ${filename} (${width}x${height}, ${(buffer.length / 1024).toFixed(1)} KB)`);
-  }
-
-  try {
-    // -------------------------------------------------------------------------
-    // 1. Citizen Complaint Submission Wizard (/submit)
-    // -------------------------------------------------------------------------
-    console.log('\n--- 1. Citizen Submission Wizard: Desktop (1280x800) ---');
-    await navigate(`${BASE_URL}/submit`, 2000);
-    await capture('step3d_01_citizen_submit_desktop_1280.png', 1280, 800);
-
-    console.log('\n--- 2. Citizen Submission Wizard: Tablet (768x1024) ---');
-    await capture('step3d_02_citizen_submit_tablet_768.png', 768, 1024);
-
-    console.log('\n--- 3. Citizen Submission Wizard: Mobile (390x844) ---');
-    await capture('step3d_03_citizen_submit_mobile_390.png', 390, 844);
-
-    console.log('\n--- 4. Citizen Submission Wizard: Small Mobile (320x650) ---');
-    await capture('step3d_04_citizen_submit_small_320.png', 320, 650);
-
-    // -------------------------------------------------------------------------
-    // 2. Citizen Public Complaint Tracker (/track)
-    // -------------------------------------------------------------------------
-    console.log('\n--- 5. Citizen Public Tracker: Desktop (1280x800) ---');
-    await navigate(`${BASE_URL}/track`, 1500);
-    await capture('step3d_05_citizen_track_desktop_1280.png', 1280, 800);
-
-    console.log('\n--- 6. Citizen Public Tracker: Mobile (390x844) ---');
-    await capture('step3d_06_citizen_track_mobile_390.png', 390, 844);
-
-    // -------------------------------------------------------------------------
-    // 3. Department Login & Identity Selection (/department/login?dept=kmc)
-    // -------------------------------------------------------------------------
-    console.log('\n--- 7. Department Login: KMC Head (Desktop 1280x800) ---');
-    await navigate(`${BASE_URL}/department/login?dept=kmc`, 1500);
-    await capture('step3d_07_dept_kmc_head_login_1280.png', 1280, 800);
-
-    console.log('\n--- 8. Department Login: KMC Officer Toggle (Desktop 1280x800) ---');
-    await evalJs(`
-      (() => {
-        const buttons = Array.from(document.querySelectorAll('button'));
-        const officerBtn = buttons.find(b => b.textContent && b.textContent.includes('Operations Officer'));
-        if (officerBtn) officerBtn.click();
-      })()
-    `);
-    await sleep(600);
-    await capture('step3d_08_dept_kmc_officer_login_1280.png', 1280, 800);
-
-    console.log('\n--- 9. Department Login: KMC Head Mobile (390x844) ---');
-    await evalJs(`
-      (() => {
-        const buttons = Array.from(document.querySelectorAll('button'));
-        const headBtn = buttons.find(b => b.textContent && b.textContent.includes('Department Head'));
-        if (headBtn) headBtn.click();
-      })()
-    `);
-    await sleep(400);
-    await capture('step3d_09_dept_kmc_head_login_mobile_390.png', 390, 844);
-
-    console.log('\n--- 10. Department Login: KMC Head Small Mobile (320x650) ---');
-    await capture('step3d_10_dept_kmc_head_login_small_320.png', 320, 650);
-
-    // -------------------------------------------------------------------------
-    // 4. Department Head Workspace (/department as Head)
-    // -------------------------------------------------------------------------
-    console.log('\n--- 11. Department Head Workspace: Desktop (1280x800) ---');
-    await evalJs(`
-      (() => {
-        sessionStorage.setItem('awaaz_department_auth_session_v1', JSON.stringify({
-          userId: 'v25_qa_kmc_head',
-          loginId: 'kmc_head_qa',
-          email: 'kmc.head.qa@awaaz.local',
-          displayName: 'Engr. Tariq Aziz',
-          role: 'head',
-          departmentId: 'kmc',
-          departmentName: 'Karachi Metropolitan Corporation',
-          departmentCode: 'KMC',
-          authenticatedAt: new Date().toISOString()
-        }));
-      })()
-    `);
-    await navigate(`${BASE_URL}/department`, 2500);
-    await capture('step3d_11_dept_kmc_hod_workspace_1280.png', 1280, 800);
-
-    console.log('\n--- 12. Department Head Workspace: Tablet (768x1024) ---');
-    await capture('step3d_12_dept_kmc_hod_workspace_tablet_768.png', 768, 1024);
-
-    console.log('\n--- 13. Department Head Workspace: Mobile (390x844) ---');
-    await capture('step3d_13_dept_kmc_hod_workspace_mobile_390.png', 390, 844);
-
-    // -------------------------------------------------------------------------
-    // 5. Department Field Officer Workspace (/department as Officer)
-    // -------------------------------------------------------------------------
-    console.log('\n--- 14. Department Field Officer Workspace: Desktop (1280x800) ---');
-    await evalJs(`
-      (() => {
-        sessionStorage.setItem('awaaz_department_auth_session_v1', JSON.stringify({
-          userId: 'v25_qa_kmc_officer',
-          loginId: 'kmc_officer_qa',
-          email: 'kmc.officer.qa@awaaz.local',
-          displayName: 'Insp. Farooq Ahmed',
-          role: 'officer',
-          departmentId: 'kmc',
-          departmentName: 'Karachi Metropolitan Corporation',
-          departmentCode: 'KMC',
-          authenticatedAt: new Date().toISOString()
-        }));
-      })()
-    `);
-    await navigate(`${BASE_URL}/department`, 2500);
-    await capture('step3d_14_dept_kmc_officer_workspace_1280.png', 1280, 800);
-
-    console.log('\n--- 15. Department Field Officer Workspace: Tablet (768x1024) ---');
-    await capture('step3d_15_dept_kmc_officer_workspace_tablet_768.png', 768, 1024);
-
-    console.log('\n--- 16. Department Field Officer Workspace: Mobile (390x844) ---');
-    await capture('step3d_16_dept_kmc_officer_workspace_mobile_390.png', 390, 844);
-
-    console.log('\n--- 17. Department Field Officer Workspace: Small Mobile (320x650) ---');
-    await capture('step3d_17_dept_kmc_officer_workspace_small_320.png', 320, 650);
-
-    // -------------------------------------------------------------------------
-    // 6. Administrator Login & AI Oversight (/admin/login and /admin/ai)
-    // -------------------------------------------------------------------------
-    console.log('\n--- 18. Administrator Login: Desktop (1280x800) ---');
-    await navigate(`${BASE_URL}/admin/login`, 1500);
-    await capture('step3d_18_admin_login_1280.png', 1280, 800);
-
-    console.log('\n--- 19. Administrator Login: Mobile (390x844) ---');
-    await capture('step3d_19_admin_login_mobile_390.png', 390, 844);
-
-    console.log('\n--- 20. Administrator AI Control Center / Oversight: Desktop (1280x800) ---');
-    await evalJs(`
-      (() => {
-        sessionStorage.setItem('awaaz_admin_session_v2', JSON.stringify({
-          userId: 'v25_qa_main_admin',
-          email: 'admin.qa@awaaz.local',
-          displayName: 'Chief Administrator',
-          role: 'main_admin',
-          authenticatedAt: new Date().toISOString()
-        }));
-      })()
-    `);
-    await navigate(`${BASE_URL}/admin/ai`, 2500);
-    await capture('step3d_20_admin_ai_control_center_1280.png', 1280, 800);
-
-    console.log('\n--- 21. Administrator AI Control Center: Tablet (768x1024) ---');
-    await capture('step3d_21_admin_ai_control_center_tablet_768.png', 768, 1024);
-
-    console.log('\n--- 22. Administrator AI Control Center: Mobile (390x844) ---');
-    await capture('step3d_22_admin_ai_control_center_mobile_390.png', 390, 844);
-
-    console.log('\n✓ All 22 responsive verification screenshots captured across Desktop, Tablet, Mobile (390px), and Small Mobile (320px).');
-  } catch (err) {
-    console.error('Error during responsive capture:', err);
-  } finally {
-    try {
-      ws.close();
-    } catch {}
-    try {
-      chromeProcess.kill();
-    } catch {}
-    try {
-      fs.rmSync(tempDir, { recursive: true, force: true });
-    } catch {}
-    if (viteProcess) {
-      try {
-        viteProcess.kill();
-      } catch {}
-    }
-    process.exit(0);
-  }
-}
-
-run();
+try{
+ // Require a fresh local server started with the verified staging environment.
+ try{await request(local);throw new Error('An existing server occupies port 5173; stop it before QA.');}catch(e){if(e.message.includes('occupies'))throw e;}
+ vite=spawn(process.execPath,[path.join(root,'node_modules','vite','bin','vite.js'),'--host','127.0.0.1','--port','5173','--strictPort'],{cwd:root,stdio:'ignore',env:{...process.env,VITE_SUPABASE_URL:staging,VITE_SUPABASE_ANON_KEY:anon}});
+ await poll(async()=>{const r=await request(local);return r.ok;},30000,'Vite did not start.');
+ for(let i=0;i<roles.length;i++)await runRole(roles[i],i);
+ fs.writeFileSync(path.join(out,'verified.json'),JSON.stringify(records,null,2));
+ console.log('PASS: '+records.length+' authenticated viewport captures and four real sign-outs.');
+}catch(e){console.error('FAIL: '+e.message);process.exitCode=1;}
+finally{vite?.kill();}
