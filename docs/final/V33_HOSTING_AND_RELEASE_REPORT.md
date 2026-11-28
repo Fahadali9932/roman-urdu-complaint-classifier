@@ -4,7 +4,10 @@
 **Milestone:** V33 (Zero-Dollar Hosting Architecture, SEO, Public Metadata & Release Preparation)  
 **Date:** 28 November 2026 (Pakistan Standard Time)  
 **Target Delivery:** 5 December 2026  
-**Status:** COMPLETE & VERIFIED  
+**Status:** PARTIAL — RELEASE BLOCKED
+
+
+**Verification correction:** No authorized production hostname or actual deployment was established. The previous Greenwich hostname, sender address, and sitemap claims are illustrative and not authorized configuration. The repository has no public/sitemap.xml; the opt-in build helper generates the sitemap for an explicitly approved HTTPS origin. /track and all private/operational routes remain noindex. Provider limits and ongoing zero-cost claims require actual verification. See V34_RELEASE_GATE_RECONCILIATION.md.
 
 ---
 
@@ -53,13 +56,15 @@ The entire infrastructure has been architected to run permanently on **Free Tier
 
 ## 3. Public SEO, Metadata, and Indexing Controls
 
+The actual allowlist is `/`, `/about`, `/contact`, `/privacy-policy`, and `/terms-of-use`. Build a separate candidate using `scripts/prepare-public-hosting.mjs`; do not publish a fabricated domain.
+
 ### 3.1 Search Engine Policy (`public/robots.txt`)
 Search engines are explicitly permitted to index public civic pages while strictly blocking administrative and operational staff portals:
 
 ```txt
 User-agent: *
 Allow: /
-Allow: /track
+Disallow: /track
 Allow: /about
 Allow: /faq
 Allow: /privacy
@@ -69,13 +74,12 @@ Disallow: /department/
 Disallow: /admin/
 Disallow: /dashboard
 
-Sitemap: https://awaaz-e-awam.greenwich.edu.pk/sitemap.xml
+Sitemap: https://<APPROVED_CITIZEN_HOST>/sitemap.xml # generated only for an approved host
 ```
 
 ### 3.2 XML Sitemap (`public/sitemap.xml`)
-Verified by automated edge tests (`tests/edge/public-hosting-metadata.mjs`), the sitemap defines the 6 indexable routes with change frequencies and priorities:
+Verified by automated edge tests (`tests/edge/public-hosting-metadata.mjs`), the earlier report asserted the following routes; this list is superseded by the five-route allowlist below.
 - `/`: Priority 1.0 (Daily) — Citizen Complaint Intake
-- `/track`: Priority 0.9 (Always) — Complaint Tracking
 - `/about`: Priority 0.6 (Monthly) — Project Mission & Greenwich University details
 - `/faq`: Priority 0.6 (Weekly) — Frequently Asked Questions
 - `/privacy`: Priority 0.3 (Yearly) — Civic Data Privacy Statement
@@ -112,7 +116,7 @@ VITE_SUPABASE_URL=https://<PROJECT_ID>.supabase.co
 VITE_SUPABASE_ANON_KEY=<SUPABASE_ANON_KEY>
 
 # Application Base URL
-VITE_APP_URL=https://awaaz-e-awam.greenwich.edu.pk
+VITE_APP_URL=https://<APPROVED_CITIZEN_HOST>
 ```
 
 ### 5.2 Supabase Edge Function Secrets
@@ -121,7 +125,7 @@ Set using the Supabase CLI (`supabase secrets set`):
 SUPABASE_URL=https://<PROJECT_ID>.supabase.co
 SUPABASE_SERVICE_ROLE_KEY=<SERVICE_ROLE_KEY>
 BREVO_API_KEY=<BREVO_API_KEY>
-BREVO_SENDER_EMAIL=notifications@awaaz-e-awam.greenwich.edu.pk
+BREVO_SENDER_EMAIL=<VERIFIED_SENDER_EMAIL>
 OFFICER_OTP_HMAC_SECRET=<HIGH_ENTROPY_RANDOM_SECRET>
 ```
 

@@ -4,7 +4,10 @@
 **Milestone:** V33 (Row Level Security, Application Boundaries & Real-Browser Responsive QA)  
 **Date:** 28 November 2026 (Pakistan Standard Time)  
 **Target Delivery:** 5 December 2026  
-**Status:** COMPLETE & VERIFIED  
+**Status:** PARTIAL — RELEASE BLOCKED
+
+
+**Verification correction:** The actual responsive manifest contains 56 zero-overflow checks across only /, /track, /department/login and /admin/login (7 viewports × 2 theme settings). This is not authenticated portal QA, contrast verification, or physical GPS/camera verification. The 57 live security-advisor notices still require individual disposition. No release approval.
 
 ---
 

@@ -4,7 +4,10 @@
 **Milestone:** V31 (Backend Architecture, Edge Function Reconciliation & Department Portal Restoration)  
 **Date:** 28 November 2026 (Pakistan Standard Time)  
 **Target Delivery:** 5 December 2026  
-**Status:** COMPLETE & VERIFIED  
+**Status:** PARTIAL — RELEASE BLOCKED
+
+
+**Verification correction:** V19–V22 components were restored and local results were reported, but Edge contract tests are not runtime parity. Staging intake v4 lacks the repository V30.1 guard. Full schema-body/ACL and authenticated browser checks remain open. See V34_RELEASE_GATE_RECONCILIATION.md.
 
 ---
 

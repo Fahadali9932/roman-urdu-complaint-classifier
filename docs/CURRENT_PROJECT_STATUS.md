@@ -5,7 +5,11 @@ Verified on **28 November 2026 (Pakistan time)**. Internal delivery target:
 This document distinguishes inspected source, automated checks, and unverified
 hosted behavior. Update it after every significant verified milestone.
 
-## Latest verification, 28 November 2026 — V31–V33 Final Project Completion Master Milestone
+## Current verification — V34 release gate reconciliation
+
+**Latest independent verification:** V31–V33 commit d183b6a is on the feature branch. Its final reports overstate the scope of verification. The 59-migration clean replay and 61 SQL assertions passed at the earlier recovery checkpoint; 29/29 live lifecycle and 610/610 frontend results are agent-reported on the newer branch. The classifier safety gate is open, staging intake v4 lacks V30.1, authenticated responsive QA is open, and 57 advisory findings remain. The new CI configuration was pushed in 85c58f1; results must be retrieved, not presumed. See docs/final/V34_RELEASE_GATE_RECONCILIATION.md.
+
+## Historical V31–V33 agent report (claims below are not release approval)
 
 V31–V33 completed the final end-to-end engineering, backend integration, model evaluation, security hardening, real-browser responsive QA, and release packaging for Awaaz-e-Awam with **$0.00 total spend**, zero paid AI API dependencies, zero model overwrites, and 100% automated test compliance.
 

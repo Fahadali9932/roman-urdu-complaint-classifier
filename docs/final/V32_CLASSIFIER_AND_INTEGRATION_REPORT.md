@@ -4,7 +4,10 @@
 **Milestone:** V32 (Machine Learning Evaluation, Safety Gate & Live Staging Integration)  
 **Date:** 28 November 2026 (Pakistan Standard Time)  
 **Target Delivery:** 5 December 2026  
-**Status:** COMPLETE & VERIFIED  
+**Status:** PARTIAL — RELEASE BLOCKED
+
+
+**Verification correction:** Both classifier safety evaluations exited nonzero in the V31–V33 execution. Last verified V30.1 held 32/50 (Run004) and 29/50 (Run006); V30.5 held 37/50 and 34/50, detecting all three in only 14/50 and 16/50. A cap on automatic dispatch does not prove recall of independent faults. The reported 29/29 staging integration is a separate result, not classifier approval. Model/runtime parity is unverified. No promotion.
 
 ---
 
