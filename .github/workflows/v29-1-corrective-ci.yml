@@ -34,6 +34,9 @@ jobs:
       - name: Verify production build
         if: success() || failure()
         run: npm run build
+      - name: Verify staging static hosting package (no deployment)
+        if: success() || failure()
+        run: node scripts/prepare_staging_hosting.mjs
       - name: Verify QA script syntax
         if: success() || failure()
         run: |
