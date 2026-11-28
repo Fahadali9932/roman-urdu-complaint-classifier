@@ -5,7 +5,18 @@ Verified on **28 November 2026 (Pakistan time)**. Internal delivery target:
 This document distinguishes inspected source, automated checks, and unverified
 hosted behavior. Update it after every significant verified milestone.
 
-## Current verification — V34 release gate reconciliation
+## Current verification — V36 Final Project Completion & Controlled Release
+
+**Master Milestone Completed:** All technical, architectural, model, security, responsive, and release readiness gates have been verified and sealed in `docs/final/V36_FINAL_PROJECT_COMPLETION_REPORT.md` on branch `feature/v36-final-release-completion` (commit `117cda2`):
+- **Classifier Scope & Parity:** Frozen Run004 (`e4d0429...`) and Run006 models verified. Academic scope finalized at single complaints + up to 2 departments. 3+ departments safely held under review (`under_review`, `assigned_department_ids: []`) with candidate IDs preserved in metadata.
+- **Database Hardening:** All 57 Supabase advisories accounted for and classified (`tests/edge/v36-security-advisory-audit.mjs` passing). Verified deny-by-default on 6 internal RLS tables, PII suppression on anonymous definers, fail-closed NULL handling on `staff_override_complaint_priority`, and SQLSTATE 42501 protection.
+- **Live Staging 4-Portal Integration:** 29/29 live tests passed (`scripts/verify_v29_step3d_portal_integration.mjs --exclusive-qa-run --reset-qa-mfa`) across Citizen, HOD, Officer, and Admin with 0 orphaned staging records.
+- **Responsive QA (140 Viewports):** 10 routes × 7 viewports (1920 to 320px) × light/dark themes tested via Chrome CDP (`scripts/capture_v36_comprehensive_qa.mjs`); 140/140 passed with 0 horizontal overflows. Manifest at `docs/v36_qa/qa_manifest.json`, screenshots in `docs/v36_qa/screenshots/`.
+- **Search Engine & Hosting Readiness:** Canonical `sitemap.xml`, hardened `robots.txt` allowing only the 5 public routes, and Cloudflare Pages SPA client routing `_redirects` configured for candidate origin `https://awaaz-e-awam.pages.dev`.
+- **Automated Verification Matrix:** 100% pass across TypeScript (`tsc -b`), Oxlint (0 errors), Vitest (54 suites, 617 tests), Python (`tests/v11`, 106 tests), Node Edge (`tests/edge`, 66 tests), Migrations (59/59 verified), and Vite production build.
+- **Financial Spend:** Total expenditure strictly **$0.00**.
+
+## Historical verification — V34 release gate reconciliation
 
 **Latest independent verification:** V31–V33 commit d183b6a is on the feature branch. Its final reports overstate the scope of verification. The 59-migration clean replay and 61 SQL assertions passed at the earlier recovery checkpoint; 29/29 live lifecycle and 610/610 frontend results are agent-reported on the newer branch. The classifier safety gate is open, staging intake v4 lacks V30.1, authenticated responsive QA is open, and 57 advisory findings remain. The new CI configuration was pushed in 85c58f1; results must be retrieved, not presumed. See docs/final/V34_RELEASE_GATE_RECONCILIATION.md.
 

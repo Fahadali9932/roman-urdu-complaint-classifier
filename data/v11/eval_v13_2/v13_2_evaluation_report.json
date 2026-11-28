@@ -1,5 +1,5 @@
 {
-  "timestamp": "2026-11-28T16:12:44.535Z",
+  "timestamp": "2026-11-28T17:17:03.665Z",
   "holdoutRun004Baseline": {
     "systemName": "Run004 Baseline (V11)",
     "totalCases": 500,
@@ -72,8 +72,8 @@
     },
     "falseExtraRate": 4.6,
     "missedDeptRate": 20.88,
-    "meanLatencyMs": 3.44,
-    "p95LatencyMs": 5.94,
+    "meanLatencyMs": 3.08,
+    "p95LatencyMs": 5.27,
     "failureCount": 170,
     "failuresSample": [
       {
@@ -242,8 +242,8 @@
     },
     "falseExtraRate": 12.4,
     "missedDeptRate": 5,
-    "meanLatencyMs": 1.23,
-    "p95LatencyMs": 1.77,
+    "meanLatencyMs": 1.12,
+    "p95LatencyMs": 1.38,
     "failureCount": 81,
     "failuresSample": [
       {
@@ -426,8 +426,8 @@
     },
     "falseExtraRate": 3.4,
     "missedDeptRate": 16.63,
-    "meanLatencyMs": 9.56,
-    "p95LatencyMs": 15.67,
+    "meanLatencyMs": 8.3,
+    "p95LatencyMs": 15.26,
     "failureCount": 140,
     "failuresSample": [
       {
@@ -594,8 +594,8 @@
     },
     "falseExtraRate": 9.8,
     "missedDeptRate": 3,
-    "meanLatencyMs": 3.46,
-    "p95LatencyMs": 4.54,
+    "meanLatencyMs": 3.53,
+    "p95LatencyMs": 5.22,
     "failureCount": 57,
     "failuresSample": [
       {
