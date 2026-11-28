@@ -1,7 +1,7 @@
 name: V30.5 independent-issue research (no promotion)
 on:
   push:
-    branches: [fix/v30-3-migration-source-recovery]
+    branches: [fix/v30-3-migration-source-recovery, feature/v31-v33-final-project-completion]
     paths:
       - 'src/services/v30_5/**'
       - 'src/test/V30IndependentRecovery.test.ts'

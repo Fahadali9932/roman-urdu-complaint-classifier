@@ -1,7 +1,7 @@
 name: V30 disposable database replay (no deployment)
 on:
   push:
-    branches: [fix/v30-3-migration-source-recovery]
+    branches: [fix/v30-3-migration-source-recovery, feature/v31-v33-final-project-completion]
     paths:
       - 'docs/database-recovery/**'
       - 'scripts/prepare-recovery-bootstrap.mjs'
@@ -15,7 +15,7 @@ on:
 permissions:
   contents: read
 concurrency:
-  group: v30-db-replay
+  group: v30-db-replay-${{ github.ref }}
   cancel-in-progress: true
 jobs:
   local-replay:

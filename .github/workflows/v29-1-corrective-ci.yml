@@ -3,7 +3,7 @@ on:
   pull_request:
     branches: [feature/v29-step3d-authenticated-portal-integration]
   push:
-    branches: [fix/v29-1-verified-intake-and-qa, fix/v30-3-migration-source-recovery]
+    branches: [fix/v29-1-verified-intake-and-qa, fix/v30-3-migration-source-recovery, feature/v31-v33-final-project-completion]
 permissions:
   contents: read
 concurrency:
@@ -24,7 +24,7 @@ jobs:
       - name: Install locked dependencies
         run: npm ci
       - name: Verify migration recovery inventory
-        if: github.ref == 'refs/heads/fix/v30-3-migration-source-recovery'
+        if: github.ref == 'refs/heads/fix/v30-3-migration-source-recovery' || github.ref == 'refs/heads/feature/v31-v33-final-project-completion'
         run: node scripts/verify-migration-recovery.mjs
       - name: Verify TypeScript
         run: npx tsc -b
@@ -41,12 +41,13 @@ jobs:
         if: success() || failure()
         run: node scripts/prepare_staging_hosting.mjs
       - name: Verify public hosting metadata candidate (no deployment)
-        if: github.ref == 'refs/heads/fix/v30-3-migration-source-recovery'
+        if: github.ref == 'refs/heads/fix/v30-3-migration-source-recovery' || github.ref == 'refs/heads/feature/v31-v33-final-project-completion'
         run: node --test tests/edge/public-hosting-metadata.mjs
       - name: Verify QA script syntax
         if: success() || failure()
         run: |
           node --check scripts/capture_step3d_responsive_qa.mjs
+          node --check scripts/capture_v33_responsive_qa.mjs
           node --check scripts/verify_v29_step3d_portal_integration.mjs
       - uses: actions/setup-python@v5
         with:
@@ -70,7 +71,7 @@ jobs:
           node scripts/compare_v13_5_benchmark.mjs "$V13_5_REPORT_PATH"
       - name: Verify baseline edge security fixtures
         if: success() || failure()
-        run: node tests/edge/security-repair.mjs
+        run: node --test tests/edge/*.mjs
   intake-contracts:
     if: github.repository == 'Fahadali9932/roman-urdu-complaint-classifier'
     runs-on: ubuntu-latest
