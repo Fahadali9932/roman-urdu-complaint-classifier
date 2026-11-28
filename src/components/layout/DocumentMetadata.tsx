@@ -1,8 +1,9 @@
 import { useEffect } from 'react';
 import { useLocation } from 'react-router-dom';
-import { getPortalMetadata } from '../../services/portalMetadata';
+import { getPortalMetadata, normalizeCitizenOrigin } from '../../services/portalMetadata';
 
-const citizenOrigin = import.meta.env.VITE_PUBLIC_CITIZEN_ORIGIN;
+const configuredOrigin = normalizeCitizenOrigin(import.meta.env.VITE_PUBLIC_CITIZEN_ORIGIN);
+const citizenOrigin = typeof window !== 'undefined' && configuredOrigin === window.location.origin ? configuredOrigin : undefined;
 
 function setMeta(attribute: 'name' | 'property', key: string, content: string) {
   let element = document.head.querySelector<HTMLMetaElement>(`meta[${attribute}="${key}"]`);
@@ -41,6 +42,8 @@ export const DocumentMetadata: React.FC = () => {
     setMeta('name', 'twitter:card', 'summary');
     setMeta('name', 'twitter:title', metadata.title);
     setMeta('name', 'twitter:description', metadata.description);
+    if (metadata.canonicalUrl) setMeta('property', 'og:url', metadata.canonicalUrl);
+    else document.head.querySelector('meta[property="og:url"]')?.remove();
     setCanonical(metadata.canonicalUrl);
   }, [pathname]);
 

@@ -29,6 +29,8 @@ const PUBLIC_CITIZEN_PAGES: Record<string, Pick<PortalMetadata, 'title' | 'descr
   },
 };
 
+export const PUBLIC_CITIZEN_PATHS = Object.freeze(Object.keys(PUBLIC_CITIZEN_PAGES));
+
 const PRIVATE_ROBOTS = 'noindex,nofollow,noarchive';
 const PUBLIC_ROBOTS = 'index,follow,max-image-preview:large';
 
@@ -37,7 +39,7 @@ export function normalizeCitizenOrigin(value: string | undefined): string | null
 
   try {
     const url = new URL(value);
-    if (url.protocol !== 'https:' || !url.hostname || url.pathname !== '/' || url.search || url.hash) {
+    if (url.protocol !== 'https:' || !url.hostname || url.pathname !== '/' || url.search || url.hash || url.username || url.password || url.port) {
       return null;
     }
     return url.origin;

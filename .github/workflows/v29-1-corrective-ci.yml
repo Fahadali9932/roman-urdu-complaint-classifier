@@ -40,6 +40,9 @@ jobs:
       - name: Verify staging static hosting package (no deployment)
         if: success() || failure()
         run: node scripts/prepare_staging_hosting.mjs
+      - name: Verify public hosting metadata candidate (no deployment)
+        if: github.ref == 'refs/heads/fix/v30-3-migration-source-recovery'
+        run: node --test tests/edge/public-hosting-metadata.mjs
       - name: Verify QA script syntax
         if: success() || failure()
         run: |
