@@ -18,7 +18,6 @@ import {
   type DepartmentProof,
 } from '../../services/fieldOperations';
 import { CheckCircle2 } from 'lucide-react';
-import { useDeviceSupport, DesktopRequiredScreen } from '../../device';
 import { useDepartmentAtmosphereEffect } from '../../hooks/useCivicTheme';
 
 export interface V19HodPortalViewProps {
@@ -47,7 +46,6 @@ export const V19HodPortalView: React.FC<V19HodPortalViewProps> = ({
   const auth = useDepartmentAuth();
   const session = auth?.session;
   const effectiveStaffName = session?.displayName || username;
-  const { isDesktop } = useDeviceSupport();
 
   useDepartmentAtmosphereEffect(departmentCode);
 
@@ -290,20 +288,6 @@ export const V19HodPortalView: React.FC<V19HodPortalViewProps> = ({
   ];
 
   const unreadCount = combinedNotifs.filter((n) => !n.read).length;
-
-  if (!isDesktop) {
-    return (
-      <DesktopRequiredScreen
-        portalType="department"
-        departmentCode={departmentCode}
-        departmentName={departmentName}
-        role="head"
-        themeMode={themeMode}
-        isAuthenticated={true}
-        onSignOut={onSignOut}
-      />
-    );
-  }
 
   return (
     <V20PortalLayout

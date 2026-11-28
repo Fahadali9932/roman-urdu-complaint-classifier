@@ -2694,3 +2694,24 @@ input.v20-auth-input:-webkit-autofill:active {
     min-height: 44px !important;
   }
 }
+
+/* V34: one role-aware staff workspace on every viewport. Mobile navigation is normal flow, not a desktop-only gate. */
+.v34-mobile-staff-header { position: relative; z-index: 10; color: var(--v20-text-primary); background: var(--v20-glass-surface); border-bottom: 1px solid var(--v20-glass-border); width: 100%; box-sizing: border-box; }
+.v34-mobile-staff-brand { display: flex; align-items: center; justify-content: space-between; gap: 8px; padding: 12px 14px; min-width: 0; }
+.v34-mobile-staff-brand strong { display: block; font-size: 15px; }
+.v34-mobile-staff-brand span { display: block; color: var(--v20-text-secondary); font-size: 12px; overflow-wrap: anywhere; }
+.v34-mobile-staff-controls { display: flex; gap: 6px; flex-shrink: 0; }
+.v34-mobile-staff-controls button, .v34-mobile-staff-nav button { color: var(--v20-text-primary); background: var(--v20-glass-surface); border: 1px solid var(--v20-glass-border); border-radius: 10px; min-height: 44px; cursor: pointer; }
+.v34-mobile-staff-controls button { display: grid; place-items: center; width: 44px; }
+.v34-mobile-staff-nav { display: grid; grid-template-columns: repeat(auto-fit,minmax(min(100%,100px),1fr)); gap: 6px; padding: 0 12px 12px; }
+.v34-mobile-staff-nav button { display: flex; justify-content: center; align-items: center; gap: 4px; font-size: 12px; font-weight: 600; min-width: 0; padding: 6px; overflow-wrap: anywhere; }
+.v34-mobile-staff-nav button[aria-current="page"] { background: var(--button-primary); color: var(--button-primary-text); }
+.v34-mobile-staff-nav small { font-size: 10px; }
+.v34-mobile-staff-content { min-height: calc(100dvh - 120px); min-width: 0; }
+.v34-mobile-staff-content .v20-operational-container, .v34-mobile-staff-content .v20-page-container, .v34-mobile-staff-content .v20-dashboard-container { padding: 20px clamp(10px,3vw,24px) 32px; min-width: 0; }
+.v34-mobile-staff-content .v20-landing-container { min-height: 65dvh; }
+.v34-mobile-staff-content .v19-glass-card, .v34-mobile-staff-content .v20-glass-card { min-width: 0; max-width: 100%; box-sizing: border-box; overflow-wrap: anywhere; }
+.v34-mobile-staff-content .v20-verification-detail { padding: clamp(10px,3vw,24px) !important; }
+.v34-mobile-staff-content img { max-width: 100%; }
+.v34-mobile-staff-content table { display: block; max-width: 100%; overflow-x: auto; }
+.v34-mobile-staff-content button:focus-visible, .v34-mobile-staff-header button:focus-visible { outline: 2px solid var(--v20-accent); outline-offset: 2px; }

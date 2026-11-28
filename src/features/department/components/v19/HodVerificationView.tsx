@@ -112,7 +112,7 @@ export const HodVerificationView: React.FC<HodVerificationViewProps> = ({
       </div>
 
       {pendingOrders.length === 0 ? (
-        <div className="v19-glass-card" style={{ padding: '64px', textAlign: 'center', color: 'var(--v20-text-muted)', borderRadius: '24px', background: 'var(--v20-glass-surface)', border: '1.5px solid var(--v20-glass-border)' }}>
+        <div className="v19-glass-card" style={{ padding: 'clamp(16px, 5vw, 64px)', textAlign: 'center', color: 'var(--v20-text-muted)', borderRadius: '24px', background: 'var(--v20-glass-surface)', border: '1.5px solid var(--v20-glass-border)' }}>
           <CheckCircle2 size={36} style={{ color: 'var(--success, #3BC977)', margin: '0 auto 12px' }} />
           <h3 style={{ fontSize: '18px', fontWeight: 600, color: 'var(--v20-text-primary)', margin: '0 0 6px' }}>
             All Field Resolutions Verified
@@ -139,11 +139,13 @@ export const HodVerificationView: React.FC<HodVerificationViewProps> = ({
               display: 'flex',
               alignItems: 'center',
               justifyContent: 'space-between',
+              flexWrap: 'wrap',
+              gap: '8px',
               borderBottom: '1px solid var(--v20-glass-border)',
               paddingBottom: '16px',
             }}
           >
-            <div style={{ display: 'flex', alignItems: 'center', gap: '14px' }}>
+            <div style={{ display: 'flex', alignItems: 'center', flexWrap: 'wrap', gap: '8px' }}>
               <button
                 type="button"
                 className="v19-nav-tab"

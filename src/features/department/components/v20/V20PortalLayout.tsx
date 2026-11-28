@@ -1,4 +1,6 @@
 import React from 'react';
+import { Bell, Moon, Sun, LogOut } from 'lucide-react';
+import { useDeviceSupport } from '../../device';
 import { TopEdgeMorphingNav, type V20NavOption } from './TopEdgeMorphingNav';
 import { V20CursorSpotlight } from './V20CursorSpotlight';
 import { canonicalizeDepartmentKey } from '../../services/departmentThemes';
@@ -35,6 +37,8 @@ export const V20PortalLayout: React.FC<V20PortalLayoutProps> = ({
   children,
 }) => {
   const canonicalDept = canonicalizeDepartmentKey(departmentCode);
+  const { isDesktop } = useDeviceSupport();
+  const mobileTabs = [...(tabs ?? []), ...(role === 'head' && !(tabs ?? []).some(t => t.id === 'notifications') ? [{id:'notifications',label:'Notices',badge:unreadNotifications}] : [])];
 
   return (
     <div
@@ -53,7 +57,7 @@ export const V20PortalLayout: React.FC<V20PortalLayoutProps> = ({
       <V20CursorSpotlight themeMode={themeMode} departmentCode={canonicalDept} />
 
       {/* 2. Top-Edge Morphing Notch Navigation */}
-      <TopEdgeMorphingNav
+      {isDesktop ? <TopEdgeMorphingNav
         departmentCode={departmentCode}
         departmentName={departmentName}
         role={role}
@@ -65,10 +69,24 @@ export const V20PortalLayout: React.FC<V20PortalLayoutProps> = ({
         tabs={tabs}
         unreadNotifications={unreadNotifications}
         onOpenNotifications={onOpenNotifications}
-      />
+      /> : <header className="v34-mobile-staff-header">
+        <div className="v34-mobile-staff-brand">
+          <div><strong>Awaaz-e-Awam</strong><span>{departmentCode} · {role === 'head' ? 'Head' : 'Officer'}</span></div>
+          <div className="v34-mobile-staff-controls">
+            <button type="button" aria-label="Toggle theme" data-testid="v20-theme-toggle" onClick={onToggleTheme}>{themeMode === 'dark' ? <Sun size={18}/> : <Moon size={18}/>}</button>
+            <button type="button" aria-label="Sign out" data-testid="v20-signout-btn" onClick={onSignOut}><LogOut size={18}/></button>
+          </div>
+        </div>
+        <nav className="v34-mobile-staff-nav" aria-label="Department Navigation">
+          {mobileTabs.map(tab => <button type="button" key={tab.id} aria-current={activeTab === tab.id ? 'page' : undefined}
+            data-testid={`v20-nav-btn-${tab.id}`} onClick={() => onSelectTab(tab.id)}>
+            {tab.id === 'notifications' && <Bell size={13}/>}<span>{tab.label}</span>{Boolean(tab.badge) && <small>{tab.badge}</small>}
+          </button>)}
+        </nav>
+      </header>}
 
       {/* 3. Active Destination Content with Unified Layout Containment */}
-      <div className="v20-portal-content" data-active-tab={activeTab}>
+      <div id="v20-portal-content" className={`v20-portal-content ${isDesktop ? "" : "v34-mobile-staff-content"}`} data-active-tab={activeTab}>
         {activeTab === 'home' || activeTab === 'dashboard' ? (
           children
         ) : (
