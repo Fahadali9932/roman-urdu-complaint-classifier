@@ -21,7 +21,7 @@ const VALID_DEPARTMENT_IDS: Record<string, DepartmentId> = {
   building: 'sbca',
 };
 
-export const DepartmentLoginPage: React.FC = () => {
+export const DepartmentLoginPage: React.FC<{ fixedRole?: 'head' | 'officer' }> = ({ fixedRole }) => {
   const [searchParams, setSearchParams] = useSearchParams();
   const deptParam = searchParams.get('dept')?.toLowerCase() || null;
 
@@ -65,7 +65,9 @@ export const DepartmentLoginPage: React.FC = () => {
     return (
       <>
         <ThemedDepartmentLoginScreen
+          key={`${selectedDept}:${fixedRole ?? 'choose'}`}
           departmentId={selectedDept}
+          fixedRole={fixedRole}
           onBackToDepartmentSelection={handleOpenModal}
           isOnline={isOnline}
         />

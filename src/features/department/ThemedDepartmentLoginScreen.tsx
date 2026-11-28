@@ -23,12 +23,14 @@ interface ThemedDepartmentLoginScreenProps {
   departmentId: DepartmentId;
   onBackToDepartmentSelection: () => void;
   isOnline?: boolean;
+  fixedRole?: 'head' | 'officer';
 }
 
 export const ThemedDepartmentLoginScreen: React.FC<ThemedDepartmentLoginScreenProps> = ({
   departmentId,
   onBackToDepartmentSelection,
   isOnline = true,
+  fixedRole,
 }) => {
   const {
     signInWithCredentials,
@@ -42,9 +44,12 @@ export const ThemedDepartmentLoginScreen: React.FC<ThemedDepartmentLoginScreenPr
   const [searchParams] = useSearchParams();
 
   // Role: 'head' | 'officer', initialized from URL query param if present
-  const [role, setRole] = useState<'head' | 'officer'>(() =>
+  const [selectedRole, setRole] = useState<'head' | 'officer'>(() =>
     searchParams.get('role')?.toLowerCase() === 'officer' ? 'officer' : 'head'
   );
+
+  const role = fixedRole ?? selectedRole;
+  const workspacePath = fixedRole ? `/department/${fixedRole}` : '/department';
 
   const [username, setUsername] = useState('');
   const [accessKey, setAccessKey] = useState('');
@@ -114,7 +119,7 @@ export const ThemedDepartmentLoginScreen: React.FC<ThemedDepartmentLoginScreenPr
       const res = await signInWithCredentials(trimmedUsername, accessKey, departmentId, role);
 
       if (res.success) {
-        navigate('/department', { replace: true });
+        navigate(workspacePath, { replace: true });
         return;
       }
 
@@ -177,7 +182,7 @@ export const ThemedDepartmentLoginScreen: React.FC<ThemedDepartmentLoginScreenPr
     try {
       const res = await submitMfaCode(mfaFactorId, cleanCode, role, departmentId);
       if (res.success) {
-        navigate('/department', { replace: true });
+        navigate(workspacePath, { replace: true });
         return;
       }
       if (res.status === 'password_change_required') {
@@ -213,7 +218,7 @@ export const ThemedDepartmentLoginScreen: React.FC<ThemedDepartmentLoginScreenPr
     try {
       const res = await updateStaffPassword(newPassword);
       if (res.success) {
-        navigate('/department', { replace: true });
+        navigate(workspacePath, { replace: true });
       } else {
         setErrorMessage(res.error || 'Failed to update passphrase.');
       }
@@ -346,7 +351,9 @@ export const ThemedDepartmentLoginScreen: React.FC<ThemedDepartmentLoginScreenPr
             {viewMode === 'credentials' && (
               <>
                 {/* Role Selector Tabs (Department Head vs Operations Officer) */}
-                <div className="flex rounded-xl p-1 bg-black/[0.04] border border-black/[0.06] mb-5">
+                {fixedRole ? (
+                  <p className="text-sm font-bold mb-5" data-testid="fixed-staff-role">{fixedRole === 'head' ? 'Department Head' : 'Operations Officer'}</p>
+                ) : <div className="flex rounded-xl p-1 bg-black/[0.04] border border-black/[0.06] mb-5">
                   <button
                     type="button"
                     onClick={() => {
@@ -375,7 +382,7 @@ export const ThemedDepartmentLoginScreen: React.FC<ThemedDepartmentLoginScreenPr
                   >
                     Operations Officer
                   </button>
-                </div>
+                </div>}
 
                 <form onSubmit={handleCredentialSubmit} className="space-y-4" noValidate>
                   <GlassInput

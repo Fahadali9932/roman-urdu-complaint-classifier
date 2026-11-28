@@ -21,6 +21,8 @@ describe('Staff & Administrator Access Screens (Figma 35:1282, 35:1332, 35:1363,
             <Routes>
               <Route path="/admin/login" element={<AdminLoginPage />} />
               <Route path="/department/login" element={<DepartmentLoginPage />} />
+              <Route path="/department/head/login" element={<DepartmentLoginPage fixedRole="head" />} />
+              <Route path="/department/officer/login" element={<DepartmentLoginPage fixedRole="officer" />} />
             </Routes>
           </DepartmentAuthProvider>
         </LanguageProvider>
@@ -113,6 +115,13 @@ describe('Staff & Administrator Access Screens (Figma 35:1282, 35:1332, 35:1363,
       expect(screen.getByLabelText(/Access Key/i)).toBeInTheDocument();
       expect(screen.getByRole('button', { name: /^Sign In$/i })).toBeInTheDocument();
     });
+  });
+
+  it.each([['head', 'Department Head'], ['officer', 'Operations Officer']])('locks the %s entry to its intended role', (role, label) => {
+    renderWithProviders(`/department/${role}/login?dept=kmc&role=${role === 'head' ? 'officer' : 'head'}`);
+    expect(screen.getByTestId('fixed-staff-role')).toHaveTextContent(label);
+    expect(screen.queryByRole('button', {name: 'Department Head'})).not.toBeInTheDocument();
+    expect(screen.queryByRole('button', {name: 'Operations Officer'})).not.toBeInTheDocument();
   });
 
   describe('3. Staff Security Guard: Public Request Access Controls Retired', () => {

@@ -14,6 +14,11 @@ describe('citizen portal metadata', () => {
     });
   });
 
+  it('uses only the approved citizen homepage brand as its title', () => {
+    expect(getPortalMetadata('/', citizenOrigin).title).toBe('Awaaz-e-Awam');
+    expect(getPortalMetadata('/', undefined).title).toBe('Awaaz-e-Awam');
+  });
+
   it('keeps public pages out of search until a real citizen domain is configured', () => {
     expect(normalizeCitizenOrigin('http://localhost:5173')).toBeNull();
     expect(getPortalMetadata('/', undefined)).toMatchObject({
@@ -23,7 +28,7 @@ describe('citizen portal metadata', () => {
     });
   });
 
-  it.each(['/submit', '/track/KHI-2026-1234', '/dashboard', '/department/login', '/admin/ai'])(
+  it.each(['/submit', '/track/KHI-2026-1234', '/dashboard', '/department/login', '/department/head/login', '/department/officer/login', '/department/head', '/department/officer', '/admin/ai'])(
     'never indexes a private or operational route: %s',
     (pathname) => {
       expect(getPortalMetadata(pathname, citizenOrigin)).toMatchObject({

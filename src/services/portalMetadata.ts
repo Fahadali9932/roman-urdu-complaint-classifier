@@ -8,7 +8,7 @@ export type PortalMetadata = {
 
 const PUBLIC_CITIZEN_PAGES: Record<string, Pick<PortalMetadata, 'title' | 'description'>> = {
   '/': {
-    title: 'Awaaz-e-Awam | Karachi Civic Complaint Portal',
+    title: 'Awaaz-e-Awam',
     description: 'Report Karachi civic issues in Roman Urdu and understand how Awaaz-e-Awam routes them for review. A Greenwich University student project.',
   },
   '/about': {

@@ -30,10 +30,11 @@ const AdminRequiredRoute: React.FC<{children: React.ReactNode}> = ({children}) =
   if(isCheckingSession)return <div role="status" className="p-8 text-sm">Verifying secure session…</div>;
   return isAuthenticated ? <>{children}</> : <Navigate to="/admin/login" replace />;
 };
-const DepartmentRequiredRoute: React.FC<{children: React.ReactNode}> = ({children}) => {
+const DepartmentRequiredRoute: React.FC<{children: React.ReactNode; requiredRole?: 'head' | 'officer'}> = ({children,requiredRole}) => {
   const {isAuthenticated,isCheckingSession,session}=useDepartmentAuth();
   if(isCheckingSession)return <div role="status" className="p-8 text-sm">Verifying secure session…</div>;
-  if (!isAuthenticated) return <Navigate to="/department/login" replace />;
+  if (!isAuthenticated) return <Navigate to={requiredRole ? `/department/${requiredRole}/login` : "/department/login"} replace />;
+  if (requiredRole && session?.role !== requiredRole) return <Navigate to={session?.role ? `/department/${session.role}` : "/department/login"} replace />;
   // Remount the private workspace whenever the verified staff identity or scope changes.
   // Do not carry detail panels, cached rows or modal state into another staff session.
   const scopeKey = JSON.stringify([session?.userId, session?.username, session?.departmentId, session?.role, session?.authenticatedAt]);
@@ -76,6 +77,10 @@ export const AppRoutes: React.FC = () => {
       <Route element={<DepartmentPortalLayout />}>
         <Route path="/department" element={<DepartmentRequiredRoute><DepartmentDashboardPage /></DepartmentRequiredRoute>} />
         <Route path="/department/login" element={<DepartmentLoginPage />} />
+        <Route path="/department/head/login" element={<DepartmentLoginPage fixedRole="head" />} />
+        <Route path="/department/officer/login" element={<DepartmentLoginPage fixedRole="officer" />} />
+        <Route path="/department/head" element={<DepartmentRequiredRoute requiredRole="head"><DepartmentDashboardPage /></DepartmentRequiredRoute>} />
+        <Route path="/department/officer" element={<DepartmentRequiredRoute requiredRole="officer"><DepartmentDashboardPage /></DepartmentRequiredRoute>} />
         <Route path="/department/settings" element={<Navigate to="/department?view=overview" replace />} />
         <Route path="/department/complaints/:referenceNumber" element={<DepartmentRequiredRoute><DepartmentDashboardPage /></DepartmentRequiredRoute>} />
         <Route path="/department/:referenceNumber" element={<DepartmentRequiredRoute><DepartmentDashboardPage /></DepartmentRequiredRoute>} />
