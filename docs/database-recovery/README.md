@@ -1,11 +1,12 @@
-# V30.3 migration source recovery — checkpoint 1
+# V30.3/V30.4 migration source recovery
 
-This directory is an archive for migration reconstruction, **not a migration directory**. Do not run its files against any connected database.
+This directory is a **source archive, not an executable migration directory**. Never run it against a connected database.
 
-- 18 V23–V29 staging SQL files were exported from the staging migration journal. Each archived blob was read back and its UTF-8 MD5 independently compared against the PostgreSQL journal checksum: 18/18 matched.
-- 20 absent or different historical migration files were recovered as original Git blobs from commit `bea68e05b310e8f59e5dd1e687ddfb5e94f05a8e`. They are candidates, not proof of the deployed SQL.
-- The staging journal has 55 records; 53 have SQL, two (V14/V16) are metadata-only. This checkpoint covers the 18 recent exact SQL records. Two earlier SQL statements contain email-like literals and have not been exported. No credentials or live database rows are included.
-- Preserve the existing 21 canonical migrations and Git history until a disposable local replay proves an ordered candidate. Never run `supabase db reset --linked`, repair remote migration history, or apply this archive to staging/production.
-- For fresh bootstrap: compare historical and staging versions, resolve any duplicate/late backfill dependencies, choose one reviewed source per migration, replay in a clean local Supabase stack, verify schema diff, RLS, RPC privileges, storage policies, and lifecycle transaction regressions. Retain a separate staging-history alignment plan; don't assume canonical timestamps equal staging timestamps.
+- Staging journal: 57 records, 55 with stored SQL, two metadata-only. All 55 available SQL statements are mapped to repository source: 53 archived files and two pre-existing canonical files (referenced rather than duplicating email-like literals).
+- Independent UTF-8 MD5 comparisons: 35 earlier statements and 18 V23–V29 statements matched; both V30.4 statements were additionally compared verbatim with the staging journal.
+- The two V14/V16 metadata-only records map to historical source candidates; their actual applied SQL cannot be confirmed from the journal.
+- 20 absent or divergent historical source files remain preserved from commit `bea68e05b310e8f59e5dd1e687ddfb5e94f05a8e`. These are candidates, not automatically applicable migrations.
+- The active 21 canonical migrations are unchanged. Preserve Git history, determine dependency order, resolve duplicate and backfilled SQL, and replay only in a disposable local Supabase stack. Compare schema, RLS, RPC ACLs, storage policies, and lifecycle regressions before promoting a canonical migration chain. Never use `supabase db reset --linked` or repair remote migration history based on this archive.
+- Run `node scripts/verify-migration-recovery.mjs` from the repository root to verify the inventory against checked-out source bytes. It is a file-integrity check, not a database replay.
 
-See manifest.json for exact provenance. No database mutation, deploy, classifier change or paid resource was used. No full application test run is claimed by this archive-only checkpoint.
+No production changes or paid resources were used. Full clean bootstrap and full application test execution remain open.
