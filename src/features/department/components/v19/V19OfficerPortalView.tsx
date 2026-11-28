@@ -17,6 +17,7 @@ import { useDepartmentAtmosphereEffect } from '../../hooks/useCivicTheme';
 import { Sun, Moon, LogOut } from 'lucide-react';
 import {
   fieldOperations,
+  isLocalFieldDemo,
   type DepartmentWorkOrder,
   type DepartmentOfficer,
 } from '../../services/fieldOperations';
@@ -46,6 +47,10 @@ export const V19OfficerPortalView: React.FC<V19OfficerPortalViewProps> = ({
   initialTab = 'home',
 }) => {
   const deviceSupport = useDeviceSupport();
+  const auth = useDepartmentAuth();
+  const session = auth?.session;
+  const [loadError, setLoadError] = useState(false);
+  const [warnings, setWarnings] = useState<Array<{id: string; reason: string; issuedAt: string}>>([]);
   const [activeTab, setActiveTab] = useState(() => {
     if (typeof window !== 'undefined' && window.innerWidth < 1024 && initialTab === 'home') {
       return 'work';
@@ -65,86 +70,64 @@ export const V19OfficerPortalView: React.FC<V19OfficerPortalViewProps> = ({
   useEffect(() => {
     let active = true;
 
-    Promise.all([
-      fieldOperations.orders(departmentId).catch(() => [] as DepartmentWorkOrder[]),
-      fieldOperations.officersDirectory(departmentId).catch(() => [] as DepartmentOfficer[]),
-      fieldOperations.orderLinksMap(departmentId).catch(() => new Map()),
-      fieldOperations.fetchNotifications(departmentId, username).catch(() => []),
-    ])
-      .then(async ([orderRows, officerRows, linksMap, notifRows]) => {
-        if (!active) return;
-
-        // Find this officer
-        const currentOfficer =
-          officerRows.find((o) => o.staff_username === username || o.user_id === username) ||
-          officerRows[0] ||
-          null;
-        setOfficerProfile(currentOfficer);
-
-        // Filter orders assigned to this officer
-        const officerOrders = currentOfficer
-          ? orderRows.filter((o) => o.officer_id === currentOfficer.user_id)
-          : orderRows;
-        setOrders(officerOrders);
-
-        // Map live staff notifications
-        if (Array.isArray(notifRows) && notifRows.length > 0) {
-          const mapped: OfficerNotificationItem[] = notifRows.map((n) => ({
-            id: n.id,
-            title: n.title,
-            message: n.message,
-            type: (n.notification_type === 'general' ? 'assignment' : n.notification_type) as any,
-            createdAt: n.created_at,
-            read: n.is_read,
-            orderId: n.link_url?.includes('order') ? n.link_url : undefined,
-          }));
-          setNotifications(mapped);
-        } else {
-          setNotifications([
-            {
-              id: 'notif-1',
-              title: 'Municipal Task Assigned',
-              message: 'New road hazard restoration assigned by Department Head. Review instructions and commence work.',
-              type: 'assignment',
-              createdAt: new Date(Date.now() - 3600000).toISOString(),
-              read: false,
-            },
-            {
-              id: 'notif-2',
-              title: '30m Proximity Audit',
-              message: 'Remember to capture evidence on site. The system validates high-accuracy GPS coordinates against the citizen report.',
-              type: 'deadline',
-              createdAt: new Date(Date.now() - 86400000).toISOString(),
-              read: true,
-            },
-          ]);
-        }
-
-        // Load complaints for detail reading
-        const names = new Map(officerRows.map((o: DepartmentOfficer) => [o.user_id, o.display_name]));
-        const complaintItems = await caseOperationsService.listIndependentComplaintsForHead(
-          departmentId as any,
-          {
-            period: 'all',
-            includeResolved: true,
-            orders: orderRows,
-            orderLinksMap: linksMap,
-            officerNames: names,
-          }
-        );
-        if (!active) return;
-        setComplaints(complaintItems);
-        setIsLoading(false);
-      })
-      .catch((err) => {
-        console.error('Failed to load Officer V19 data:', err);
-        if (active) setIsLoading(false);
+    setLoadError(false);
+    setIsLoading(true);
+    const load = async () => {
+      let officerId = session?.role === 'officer' && session.departmentId === departmentId ? session.userId : undefined;
+      let demoProfile: DepartmentOfficer | undefined;
+      if (isLocalFieldDemo() && !officerId) {
+        const directory = await fieldOperations.officersDirectory(departmentId);
+        demoProfile = directory.find(o => o.staff_username === username || o.user_id === username);
+        officerId = demoProfile?.user_id;
+      }
+      if (!officerId) throw new Error('Verified officer identity required');
+      const [orderRows, linksMap, notifRows, profile, ranking, warningRows] = await Promise.all([
+        fieldOperations.orders(departmentId),
+        fieldOperations.orderLinksMap(departmentId),
+        fieldOperations.fetchNotifications(departmentId, officerId),
+        fieldOperations.fetchOfficerProfile(officerId),
+        fieldOperations.fetchRankingEvents(officerId),
+        fieldOperations.fetchOfficerWarnings(departmentId, officerId),
+      ]);
+      if (!active) return;
+      const officerOrders = orderRows.filter(o => o.officer_id === officerId && o.department_id === departmentId);
+      const allowedOrderIds = new Set(officerOrders.map(o => o.id));
+      const allowedComplaintIds = new Set(officerOrders.map(o => o.anchor_complaint_id));
+      for (const id of allowedOrderIds) for (const link of linksMap.get(id) ?? []) allowedComplaintIds.add(link.complaint_id);
+      const currentOfficer: DepartmentOfficer = {
+        user_id: officerId, display_name: profile?.full_name || session?.displayName || demoProfile?.display_name || username,
+        employee_id: profile?.employee_id || demoProfile?.employee_id, staff_username: session?.username || username,
+        staff_role: 'officer', membership_status: 'active',
+        active_cases: officerOrders.filter(o => o.status !== 'verified').length,
+        verified_cases: officerOrders.filter(o => o.status === 'verified').length,
+        on_time_cases: new Set(ranking.filter(e => e.officer_id === officerId && e.department_id === departmentId && e.event_type === 'on_time_completion' && e.order_id && allowedOrderIds.has(e.order_id)).map(e => e.order_id)).size,
+        overdue_cases: officerOrders.filter(o => o.status !== 'verified' && new Date(o.effective_deadline_at || o.due_at).getTime() < Date.now()).length,
+        disputed_cases: officerOrders.filter(o => o.citizen_dispute_pending).length,
+      };
+      const complaintItems = await caseOperationsService.listIndependentComplaintsForHead(departmentId as any, {
+        period: 'all', includeResolved: true, orders: officerOrders, orderLinksMap: linksMap,
+        officerNames: new Map([[officerId, currentOfficer.display_name]]),
       });
-
+      if (!active) return;
+      setOfficerProfile(currentOfficer);
+      setOrders(officerOrders);
+      setComplaints(complaintItems.filter(c => allowedComplaintIds.has(c.id)));
+      setWarnings(warningRows.filter(w => w.officer_id === officerId).map(w => ({ id: w.id, reason: w.reason, issuedAt: w.issued_at })));
+      setNotifications(notifRows.filter(n => n.user_id === officerId).map(n => ({
+        id: n.id, title: n.title, message: n.message,
+        type: (n.notification_type === 'general' ? 'assignment' : n.notification_type) as OfficerNotificationItem['type'],
+        createdAt: n.created_at, read: n.is_read,
+        orderId: n.link_url?.includes('order') ? n.link_url : undefined,
+      })));
+      setIsLoading(false);
+    };
+    void load().catch(() => {
+      if (active) { setOrders([]); setComplaints([]); setNotifications([]); setOfficerProfile(null); setWarnings([]); setLoadError(true); setIsLoading(false); }
+    });
     return () => {
       active = false;
     };
-  }, [departmentId, username, reloadKey]);
+  }, [departmentId, username, session?.userId, session?.role, session?.departmentId, session?.displayName, session?.username, reloadKey]);
 
   // Derived counts for tabs
   const assignedNotStartedCount = useMemo(() => {
@@ -237,11 +220,11 @@ export const V19OfficerPortalView: React.FC<V19OfficerPortalViewProps> = ({
     setReloadKey((k) => k + 1);
   };
 
-  const auth = useDepartmentAuth();
-  const session = auth?.session;
   const effectiveStaffName = session?.displayName || officerProfile?.display_name || username;
 
   useDepartmentAtmosphereEffect(departmentCode);
+
+  if (loadError) return <V20PortalLayout departmentCode={departmentCode} departmentName={departmentName} role="officer" username={effectiveStaffName} themeMode={themeMode} onToggleTheme={onToggleTheme} onSignOut={onSignOut} activeTab={activeTab} onSelectTab={setActiveTab} tabs={officerTabs}><div className="v19-glass-card" role="alert" style={{ padding: 20 }}>Officer data could not be loaded. <button type="button" onClick={() => setReloadKey(k => k + 1)}>Retry</button></div></V20PortalLayout>;
 
   // Mobile / Tablet Viewport Boundary Enforcement
   if (!deviceSupport.isDesktop) {
@@ -467,6 +450,7 @@ export const V19OfficerPortalView: React.FC<V19OfficerPortalViewProps> = ({
             departmentName={departmentName}
             officer={officerProfile}
             orders={orders}
+            warnings={warnings}
           />
         )}
 

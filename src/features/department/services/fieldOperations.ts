@@ -194,6 +194,8 @@ export interface DepartmentProof {
   order_id: string;
   storage_path: string;
   before_storage_path?: string | null;
+  sha256?: string;
+  before_sha256?: string | null;
   location_result: 'near' | 'needs_review' | 'no_original_pin';
   original_distance_m: number | null;
   accuracy_m: number;
@@ -970,6 +972,20 @@ class FieldOperationsService {
       .eq('order_id', orderId).order('submitted_at', { ascending: false }).limit(1).maybeSingle();
     if (result.error) throw new Error(result.error.message);
     return result.data as DepartmentProof | null;
+  }
+
+  async proofForReview(orderId: string): Promise<{ proof: DepartmentProof | null; afterUrl: string | null; beforeUrl: string | null }> {
+    const proof = await this.proof(orderId);
+    if (!proof || isLocalFieldDemo()) return { proof, afterUrl: null, beforeUrl: null };
+    const bucket = requireSupabase().storage.from('department-work-proof-private');
+    const sign = async (objectPath: string | null | undefined) => {
+      if (!objectPath) return null;
+      const { data, error } = await bucket.createSignedUrl(objectPath, 300);
+      if (error || !data?.signedUrl) throw new Error('Evidence could not be accessed securely. Retry the review.');
+      return data.signedUrl;
+    };
+    const [afterUrl, beforeUrl] = await Promise.all([sign(proof.storage_path), sign(proof.before_storage_path)]);
+    return { proof, afterUrl, beforeUrl };
   }
 
   async submitEvidence(

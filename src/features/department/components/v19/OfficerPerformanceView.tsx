@@ -21,10 +21,8 @@ export const OfficerPerformanceView: React.FC<OfficerPerformanceViewProps> = ({
   const verifiedOrders = useMemo(() => orders.filter((o) => o.status === 'verified'), [orders]);
 
   const onTimePercentage = useMemo(() => {
-    if (!officer) return 100;
-    const total = officer.verified_cases + officer.overdue_cases;
-    if (total === 0) return 100;
-    return Math.round((officer.on_time_cases / total) * 100);
+    if (!officer || !officer.verified_cases) return null;
+    return Math.round((officer.on_time_cases / officer.verified_cases) * 100);
   }, [officer]);
 
   return (
@@ -41,7 +39,7 @@ export const OfficerPerformanceView: React.FC<OfficerPerformanceViewProps> = ({
       </div>
 
       {/* Top 3 Metric Cards */}
-      <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(240px, 1fr))', gap: '16px' }}>
+      <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(min(100%, 240px), 1fr))', gap: '16px' }}>
         {/* On-Time Delivery Rate */}
         <div className="v19-glass-card" style={{ padding: '24px', display: 'flex', flexDirection: 'column', gap: '8px', borderRadius: '24px' }}>
           <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
@@ -51,7 +49,7 @@ export const OfficerPerformanceView: React.FC<OfficerPerformanceViewProps> = ({
             <CheckCircle2 size={18} style={{ color: 'var(--v20-accent, #DFA51D)' }} />
           </div>
           <div style={{ fontSize: 'clamp(32px, 3.2vw, 40px)', fontWeight: 800, color: 'var(--v20-accent, #DFA51D)', fontFamily: 'var(--v20-font-number)' }}>
-            {onTimePercentage}%
+            {onTimePercentage === null ? '—' : `${onTimePercentage}%`}
           </div>
           <div style={{ fontSize: '12.5px', color: 'var(--v20-text-secondary)' }}>
             {officer?.on_time_cases || 0} completed within initial commencement deadline
@@ -70,7 +68,7 @@ export const OfficerPerformanceView: React.FC<OfficerPerformanceViewProps> = ({
             {officer?.verified_cases || verifiedOrders.length}
           </div>
           <div style={{ fontSize: '12.5px', color: 'var(--v20-text-secondary)' }}>
-            {verifiedOrders.length} verified with 30m GPS validation
+            {verifiedOrders.filter(o => o.gps_verified === true).length} with recorded GPS verification
           </div>
         </div>
 
@@ -83,7 +81,7 @@ export const OfficerPerformanceView: React.FC<OfficerPerformanceViewProps> = ({
             <Trophy size={18} style={{ color: 'var(--v20-accent, #DFA51D)' }} />
           </div>
           <div style={{ fontSize: 'clamp(32px, 3.2vw, 40px)', fontWeight: 800, color: 'var(--v20-accent, #DFA51D)', fontFamily: 'var(--v20-font-number)' }}>
-            {officer?.membership_status === 'suspended' ? 'Suspended' : 'Active (Good standing)'}
+            {officer?.membership_status === 'suspended' ? 'Suspended' : officer?.membership_status === 'active' ? 'Active' : 'Unknown'}
           </div>
           <div style={{ fontSize: '12.5px', color: 'var(--v20-text-secondary)' }}>
             Department: {departmentCode} · {departmentName}

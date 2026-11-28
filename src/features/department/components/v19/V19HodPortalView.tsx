@@ -57,6 +57,7 @@ export const V19HodPortalView: React.FC<V19HodPortalViewProps> = ({
   const [orders, setOrders] = useState<DepartmentWorkOrder[]>([]);
   const [proofs, setProofs] = useState<Record<string, DepartmentProof>>({});
   const [isLoading, setIsLoading] = useState(true);
+  const [loadError, setLoadError] = useState(false);
   const [reloadKey, setReloadKey] = useState(0);
   const [currentTime] = useState<number>(() => Date.now());
   const [toastMessage, setToastMessage] = useState<string | null>(null);
@@ -66,12 +67,14 @@ export const V19HodPortalView: React.FC<V19HodPortalViewProps> = ({
   // Load operational data
   useEffect(() => {
     let active = true;
+    setIsLoading(true);
+    setLoadError(false);
 
     Promise.all([
-      fieldOperations.orders(departmentId).catch(() => [] as DepartmentWorkOrder[]),
-      fieldOperations.orderLinksMap(departmentId).catch(() => new Map()),
-      fieldOperations.officersDirectory(departmentId).catch(() => [] as DepartmentOfficer[]),
-      fieldOperations.fetchNotifications(departmentId).catch(() => []),
+      fieldOperations.orders(departmentId),
+      fieldOperations.orderLinksMap(departmentId),
+      fieldOperations.officersDirectory(departmentId),
+      fieldOperations.fetchNotifications(departmentId, session?.userId),
     ])
       .then(async ([orderRows, linksMap, officerRows, notifRows]) => {
         if (!active) return;
@@ -90,36 +93,24 @@ export const V19HodPortalView: React.FC<V19HodPortalViewProps> = ({
         setComplaints(items);
         setDepartmentNotifs(notifRows);
 
-        // Map proofs from orders with pending review
+        // Fetch real evidence rows; never construct photographs or GPS facts.
         const proofsMap: Record<string, DepartmentProof> = {};
-        for (const ord of orderRows) {
-          if (ord.status === 'pending_review' || ord.status === 'verified') {
-            proofsMap[ord.id] = {
-              id: `proof-${ord.id}`,
-              order_id: ord.id,
-              storage_path: 'https://images.unsplash.com/photo-1590486803833-1c5dc8ddd4c8?auto=format&fit=crop&w=800&q=80',
-              before_storage_path: 'https://images.unsplash.com/photo-1515162816999-a0c47dc192f7?auto=format&fit=crop&w=800&q=80',
-              location_result: (ord.gps_verified ? 'near' : 'needs_review') as any,
-              original_distance_m: ord.gps_distance_m || 14,
-              accuracy_m: ord.gps_accuracy_m || 4,
-              duplicate_warning: false,
-              submitted_at: ord.started_at || new Date().toISOString(),
-              decision: ord.status === 'verified' ? 'approved' : 'pending',
-            };
-          }
-        }
+        await Promise.all(orderRows.filter(o => o.status === 'pending_review' || o.status === 'verified').map(async ord => {
+          const proof = await fieldOperations.proof(ord.id);
+          if (proof) proofsMap[ord.id] = proof;
+        }));
+        if (!active) return;
         setProofs(proofsMap);
         setIsLoading(false);
       })
-      .catch((err) => {
-        console.error('Failed to load V19 HOD data:', err);
-        if (active) setIsLoading(false);
+      .catch(() => {
+        if (active) { setLoadError(true); setIsLoading(false); }
       });
 
     return () => {
       active = false;
     };
-  }, [departmentId, reloadKey]);
+  }, [departmentId, session?.userId, reloadKey]);
 
   // Derived counts for morphing tabs badges
   const unassignedCount = complaints.filter(
@@ -399,6 +390,7 @@ export const V19HodPortalView: React.FC<V19HodPortalViewProps> = ({
         </div>
       )}
 
+      {loadError ? <div className="v19-glass-card" style={{ padding: 20 }} role="alert">Department data could not be loaded. <button type="button" onClick={() => setReloadKey(k => k + 1)}>Retry</button></div> : <>
       {/* Tab Content */}
       {activeTab === 'home' && (
         <V20LandingPage
@@ -518,6 +510,7 @@ export const V19HodPortalView: React.FC<V19HodPortalViewProps> = ({
           }}
         />
       )}
+      </>}
     </V20PortalLayout>
   );
 };

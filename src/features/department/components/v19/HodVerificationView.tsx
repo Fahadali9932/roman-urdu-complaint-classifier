@@ -1,5 +1,5 @@
-import React, { useState } from 'react';
-import { type DepartmentWorkOrder, type DepartmentProof } from '../../services/fieldOperations';
+import React, { useState, useEffect } from 'react';
+import { fieldOperations, type DepartmentWorkOrder, type DepartmentProof } from '../../services/fieldOperations';
 import { ImageLightbox } from './ImageLightbox';
 import { CheckCircle2, RotateCcw, ShieldCheck, X, AlertTriangle, HelpCircle, FileCheck } from 'lucide-react';
 
@@ -44,14 +44,33 @@ export const HodVerificationView: React.FC<HodVerificationViewProps> = ({
   const pendingOrders = orders.filter((o) => o.status === 'pending_review');
 
   const activeOrder = orders.find((o) => o.id === selectedOrderId) || null;
-  const activeProof = activeOrder ? proofs[activeOrder.id] : null;
+  const [review, setReview] = useState<{ orderId: string; proof: DepartmentProof | null; afterUrl: string | null; beforeUrl: string | null } | null>(null);
+  const [reviewError, setReviewError] = useState(false);
+  const [reviewRetry, setReviewRetry] = useState(0);
+  const [actionError, setActionError] = useState(false);
+  const [afterLoaded, setAfterLoaded] = useState(false);
+  const [beforeLoaded, setBeforeLoaded] = useState(false);
+  useEffect(() => {
+    let current = true;
+    setReview(null); setReviewError(false); setActionError(false); setAfterLoaded(false); setBeforeLoaded(false); setLightboxImg(null);
+    if (selectedOrderId) void fieldOperations.proofForReview(selectedOrderId).then(result => {
+      if (current) setReview({ orderId: selectedOrderId, ...result });
+    }).catch(() => { if (current) setReviewError(true); });
+    return () => { current = false; };
+  }, [selectedOrderId, reviewRetry]);
+  const activeReview = review?.orderId === activeOrder?.id ? review : null;
+  const activeProof = activeReview?.proof ?? null;
+  const evidenceReady = Boolean(activeProof?.decision === 'pending' && activeReview?.afterUrl && afterLoaded && (!activeProof.before_storage_path || (activeReview.beforeUrl && beforeLoaded)));
 
   const handleApprove = async () => {
-    if (!activeOrder) return;
+    if (!activeOrder || !evidenceReady || reviewError) return;
+    setActionError(false);
     setIsSubmitting(true);
     try {
       await onApproveResolution(activeOrder.id);
       setSelectedOrderId(null);
+    } catch {
+      setActionError(true);
     } finally {
       setIsSubmitting(false);
     }
@@ -65,6 +84,8 @@ export const HodVerificationView: React.FC<HodVerificationViewProps> = ({
       setIsCorrectionOpen(false);
       setCorrectionNote('');
       setSelectedOrderId(null);
+    } catch {
+      setActionError(true);
     } finally {
       setIsSubmitting(false);
     }
@@ -108,7 +129,7 @@ export const HodVerificationView: React.FC<HodVerificationViewProps> = ({
             display: 'flex',
             flexDirection: 'column',
             gap: '24px',
-            padding: '36px 40px',
+            padding: 'clamp(12px, 4vw, 40px)',
             boxSizing: 'border-box',
           }}
         >
@@ -156,12 +177,16 @@ export const HodVerificationView: React.FC<HodVerificationViewProps> = ({
             </h3>
           </div>
 
-          {/* Dual-Evidence Photo Inspection (Citizen Before vs Officer After) */}
-          <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(280px, 1fr))', gap: '20px' }}>
+          {reviewError && <p role="alert">Evidence could not be accessed. <button type="button" onClick={() => setReviewRetry(v => v + 1)}>Retry evidence</button></p>}
+          {!reviewError && !activeReview && <p role="status">Loading private evidence…</p>}
+          {activeReview && !activeProof && <p role="alert">No evidence record is available. Approval is disabled.</p>}
+          {actionError && <p role="alert">Review action failed. Refresh the evidence and retry.</p>}
+          {/* Dual-Evidence Photo Inspection (stored before and after captures) */}
+          <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(min(100%, 280px), 1fr))', gap: '20px' }}>
             {/* Citizen Before Photo */}
             <div style={{ display: 'flex', flexDirection: 'column', gap: '8px' }}>
               <span style={{ fontSize: '12px', fontWeight: 700, color: 'var(--v20-text-muted)', textTransform: 'uppercase', letterSpacing: '0.05em' }}>
-                Citizen Initial Report (Before)
+                Before Work Evidence
               </span>
               <div
                 style={{
@@ -174,21 +199,22 @@ export const HodVerificationView: React.FC<HodVerificationViewProps> = ({
                   cursor: 'zoom-in',
                 }}
                 onClick={() => {
-                  if (activeProof?.before_storage_path) {
-                    setLightboxImg(activeProof.before_storage_path);
-                    setLightboxCaption('Citizen initial report photographic evidence');
+                  if (activeReview?.beforeUrl) {
+                    setLightboxImg(activeReview.beforeUrl);
+                    setLightboxCaption('Stored before-work photographic evidence');
                   }
                 }}
               >
-                {activeProof?.before_storage_path ? (
+                {activeReview?.beforeUrl ? (
                   <img
-                    src={activeProof.before_storage_path}
+                    src={activeReview.beforeUrl}
+                    onLoad={() => setBeforeLoaded(true)} onError={() => { setBeforeLoaded(false); setReviewError(true); }}
                     alt="Before work evidence"
                     style={{ width: '100%', height: '100%', objectFit: 'cover', display: 'block' }}
                   />
                 ) : (
                   <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', height: '100%', fontSize: '13px', color: 'var(--v20-text-muted)' }}>
-                    No before photo attached
+                    Before photo unavailable
                   </div>
                 )}
                 <span style={{ position: 'absolute', bottom: '10px', right: '10px', fontSize: '11px', fontWeight: 600, padding: '4px 10px', borderRadius: '9999px', background: 'rgba(0,0,0,0.65)', color: '#FFFFFF' }}>
@@ -213,21 +239,22 @@ export const HodVerificationView: React.FC<HodVerificationViewProps> = ({
                   cursor: 'zoom-in',
                 }}
                 onClick={() => {
-                  if (activeProof?.storage_path) {
-                    setLightboxImg(activeProof.storage_path);
+                  if (activeReview?.afterUrl) {
+                    setLightboxImg(activeReview.afterUrl);
                     setLightboxCaption('Officer completed field evidence');
                   }
                 }}
               >
-                {activeProof?.storage_path ? (
+                {activeReview?.afterUrl ? (
                   <img
-                    src={activeProof.storage_path}
+                    src={activeReview.afterUrl}
+                    onLoad={() => setAfterLoaded(true)} onError={() => { setAfterLoaded(false); setReviewError(true); }}
                     alt="Officer completed field evidence"
                     style={{ width: '100%', height: '100%', objectFit: 'cover', display: 'block' }}
                   />
                 ) : (
                   <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', height: '100%', fontSize: '13px', color: 'var(--v20-text-muted)' }}>
-                    Completed photo pending
+                    Completed photo unavailable
                   </div>
                 )}
                 <span style={{ position: 'absolute', bottom: '10px', right: '10px', fontSize: '11px', fontWeight: 600, padding: '4px 10px', borderRadius: '9999px', background: 'rgba(0,0,0,0.65)', color: '#FFFFFF' }}>
@@ -238,7 +265,7 @@ export const HodVerificationView: React.FC<HodVerificationViewProps> = ({
           </div>
 
           {/* 30m GPS Proximity & Evidence Integrity Audit (Truthful Conditional States) */}
-          <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(240px, 1fr))', gap: '14px', background: 'rgba(0,0,0,0.22)', padding: '16px 20px', borderRadius: '16px', border: '1px solid var(--v20-glass-border)' }}>
+          <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(min(100%, 240px), 1fr))', gap: '14px', background: 'rgba(0,0,0,0.22)', padding: '16px 20px', borderRadius: '16px', border: '1px solid var(--v20-glass-border)' }}>
             {/* GPS Proximity State */}
             <div>
               <span style={{ fontSize: '11.5px', color: 'var(--v20-text-muted)' }}>GPS Haversine Verification</span>
@@ -276,10 +303,10 @@ export const HodVerificationView: React.FC<HodVerificationViewProps> = ({
 
             {/* Cryptographic SHA-256 Checksum State */}
             <div>
-              <span style={{ fontSize: '11.5px', color: 'var(--v20-text-muted)' }}>Cryptographic Hash Verification</span>
-              <div style={{ display: 'flex', alignItems: 'center', gap: '8px', marginTop: '4px', fontSize: '13px', fontWeight: 600, color: activeProof?.storage_path ? 'var(--success, #3BC977)' : 'var(--v20-text-muted)' }}>
+              <span style={{ fontSize: '11.5px', color: 'var(--v20-text-muted)' }}>Stored Evidence Checksum</span>
+              <div style={{ display: 'flex', alignItems: 'center', gap: '8px', marginTop: '4px', fontSize: '13px', fontWeight: 600, color: activeReview?.afterUrl ? 'var(--success, #3BC977)' : 'var(--v20-text-muted)' }}>
                 <FileCheck size={18} />
-                <span>{activeProof?.storage_path ? 'SHA-256 Verified · Checksum Match' : 'Pending Cryptographic Checksum'}</span>
+                <span>{activeProof?.sha256 && /^[0-9a-f]{64}$/i.test(activeProof.sha256) ? 'SHA-256 recorded by server' : 'Checksum not available'}</span>
               </div>
             </div>
 
@@ -294,14 +321,14 @@ export const HodVerificationView: React.FC<HodVerificationViewProps> = ({
               ) : (
                 <div style={{ display: 'flex', alignItems: 'center', gap: '8px', marginTop: '4px', fontSize: '13px', fontWeight: 600, color: 'var(--v20-status-solved, #43A047)' }}>
                   <ShieldCheck size={18} />
-                  <span>Direct Field Camera Capture Logged (Unique Origin)</span>
+                  <span>{activeProof ? 'No duplicate flag recorded; origin not proven' : 'Screening not available'}</span>
                 </div>
               )}
             </div>
           </div>
 
           {/* Action Controls */}
-          <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'flex-end', gap: '14px', borderTop: '1px solid var(--v20-glass-border)', paddingTop: '20px' }}>
+          <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'flex-end', flexWrap: 'wrap', gap: '14px', borderTop: '1px solid var(--v20-glass-border)', paddingTop: '20px' }}>
             <button
               type="button"
               className="v19-nav-tab"
@@ -315,7 +342,7 @@ export const HodVerificationView: React.FC<HodVerificationViewProps> = ({
             <button
               type="button"
               className="v19-nav-tab"
-              disabled={isSubmitting}
+              disabled={isSubmitting || !evidenceReady || reviewError}
               style={{
                 background: 'var(--button-primary, #F0ECE3)',
                 color: '#101216',
