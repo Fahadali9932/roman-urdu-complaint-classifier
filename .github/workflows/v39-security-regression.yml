@@ -1,0 +1,84 @@
+name: V39 security regression (no deployment)
+on:
+  push:
+    branches: [feature/v39-security-hardening]
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: v39-security-regression
+  cancel-in-progress: true
+jobs:
+  verify:
+    if: github.repository == 'Fahadali9932/roman-urdu-complaint-classifier'
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    env:
+      VITE_SUPABASE_URL: https://backend.example.invalid
+      VITE_SUPABASE_ANON_KEY: placeholder-ci-only
+      VITE_PUBLIC_CITIZEN_ORIGIN: https://citizens.example.invalid
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+      - name: Install locked dependencies
+        run: npm ci
+      - name: Security policy unit tests
+        run: node --test scripts/security-headers.node-check.mjs
+      - name: TypeScript
+        run: npx tsc -b
+      - name: Frontend regression
+        if: success() || failure()
+        run: npx vitest run --fileParallelism=false
+      - name: Lint
+        if: success() || failure()
+        run: npm run lint
+      - name: Frozen classifier integrity
+        if: success() || failure()
+        run: node scripts/verify_frozen_classifier_artifacts.mjs
+      - name: Edge and hosting contracts
+        if: success() || failure()
+        run: node --test tests/edge/*.mjs
+      - name: Production build
+        id: build
+        if: success() || failure()
+        run: npm run build
+      - name: Generate and inspect static candidates (no deployment)
+        if: (success() || failure()) && steps.build.outcome == 'success'
+        run: |
+          node scripts/prepare_staging_hosting.mjs
+          node scripts/prepare-public-hosting.mjs --origin "$VITE_PUBLIC_CITIZEN_ORIGIN" --prepare-only
+          for file in dist/_headers dist-public-candidate/_headers; do
+            grep -F "script-src 'self'" "$file"
+            grep -F "frame-ancestors 'none'" "$file"
+            grep -F "https://backend.example.invalid wss://backend.example.invalid" "$file"
+            grep -F "X-Robots-Tag: noindex, nofollow, noarchive" "$file"
+          done
+      - name: Verify actual HTTP headers on local preview
+        if: (success() || failure()) && steps.build.outcome == 'success'
+        run: |
+          set -euo pipefail
+          npm run preview -- --host 127.0.0.1 --port 4173 --strictPort > /tmp/v39-preview.log 2>&1 &
+          preview_pid=$!
+          trap 'kill "$preview_pid" 2>/dev/null || true' EXIT
+          for i in $(seq 1 30); do
+            if curl --fail --silent http://127.0.0.1:4173/ > /dev/null; then break; fi
+            sleep 1
+          done
+          node --input-type=module <<'NODE'
+          import assert from 'node:assert/strict';
+          import { buildSecurityHeaders } from './scripts/security-headers.ts';
+          const expected = buildSecurityHeaders(process.env.VITE_SUPABASE_URL);
+          for (const path of ['/', '/about', '/admin', '/department', '/favicon.svg']) {
+            const response = await fetch('http://127.0.0.1:4173' + path);
+            assert.equal(response.status, 200, path);
+            for (const [key, value] of Object.entries(expected)) {
+              assert.equal(response.headers.get(key), value, path + ': ' + key);
+            }
+            assert.equal(response.headers.get('x-robots-tag'), 'noindex, nofollow, noarchive');
+            console.log('Verified HTTP response headers:', path);
+          }
+          NODE
