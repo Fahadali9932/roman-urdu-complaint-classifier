@@ -52,7 +52,10 @@ export const WorkQueuePage: React.FC<WorkQueuePageProps> = ({
   const pageSize = 25;
 
   const [activeDropdown, setActiveDropdown] = useState<string | null>(null);
-  const [_loading, setLoading] = useState(true);
+  const [loading, setLoading] = useState(true);
+  const [loadError, setLoadError] = useState(false);
+  const [summaryError, setSummaryError] = useState(false);
+  const [retryVersion, setRetryVersion] = useState(0);
 
   // Data
   const [casePage, setCasePage] = useState<CursorPage<IncidentCaseSummary>>({
@@ -124,6 +127,7 @@ export const WorkQueuePage: React.FC<WorkQueuePageProps> = ({
   // Fetch summary
   useEffect(() => {
     let mounted = true;
+    setSummaryError(false);
     caseOperationsService.getDepartmentWorkSummary(departmentId).then((res) => {
       if (mounted) {
         setSummaryStats(res);
@@ -135,15 +139,16 @@ export const WorkQueuePage: React.FC<WorkQueuePageProps> = ({
           });
         }
       }
-    });
+    }).catch(() => { if (mounted) setSummaryError(true); });
     return () => {
       mounted = false;
     };
-  }, [departmentId, onCountUpdate]);
+  }, [departmentId, onCountUpdate, retryVersion]);
 
   // Fetch data
-  const loadData = useCallback(async () => {
+  const loadData = useCallback(async (isCurrent: () => boolean) => {
     setLoading(true);
+    setLoadError(false);
     const filter: WorkQueueFilter = {
       savedView,
       displayMode,
@@ -155,14 +160,19 @@ export const WorkQueuePage: React.FC<WorkQueuePageProps> = ({
       pageSize,
     };
 
-    if (displayMode === 'cases') {
-      const res = await caseOperationsService.listDepartmentCases(departmentId, filter);
-      setCasePage(res);
-    } else {
-      const res = await caseOperationsService.listDepartmentReports(departmentId, filter);
-      setReportPage(res);
+    try {
+      if (displayMode === 'cases') {
+        const res = await caseOperationsService.listDepartmentCases(departmentId, filter);
+        if (isCurrent()) setCasePage(res);
+      } else {
+        const res = await caseOperationsService.listDepartmentReports(departmentId, filter);
+        if (isCurrent()) setReportPage(res);
+      }
+    } catch {
+      if (isCurrent()) setLoadError(true);
+    } finally {
+      if (isCurrent()) setLoading(false);
     }
-    setLoading(false);
   }, [
     departmentId,
     savedView,
@@ -176,8 +186,10 @@ export const WorkQueuePage: React.FC<WorkQueuePageProps> = ({
   ]);
 
   useEffect(() => {
-    loadData();
-  }, [loadData]);
+    let current = true;
+    void loadData(() => current);
+    return () => { current = false; };
+  }, [loadData, retryVersion]);
 
   // Handle external initial area change
   useEffect(() => {
@@ -221,6 +233,15 @@ export const WorkQueuePage: React.FC<WorkQueuePageProps> = ({
     }
   };
 
+  // Do not show previous results or a misleading zero-case count after live failure.
+  if (loadError || summaryError) return (
+    <div className="work-queue-container">
+      <div className="page-heading"><div><h1>Work queue</h1></div></div>
+      <p role="alert">Work queue could not be loaded. Please retry.</p>
+      <button type="button" className="view-chip" onClick={() => setRetryVersion(v => v + 1)}>Retry</button>
+    </div>
+  );
+
   return (
     <div className="work-queue-container" onClick={() => setActiveDropdown(null)}>
       {/* Page Heading */}
@@ -230,7 +251,7 @@ export const WorkQueuePage: React.FC<WorkQueuePageProps> = ({
           <p>One place to manage incidents and all linked citizen reports.</p>
         </div>
         <div className="small-counter">
-          {summaryStats.totalCases} cases · {summaryStats.totalReports.toLocaleString()} reports
+          {loading ? 'Loading work queue…' : `${summaryStats.totalCases} cases · ${summaryStats.totalReports.toLocaleString()} reports`}
         </div>
       </div>
 

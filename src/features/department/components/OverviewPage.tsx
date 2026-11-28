@@ -43,9 +43,12 @@ export const OverviewPage: React.FC<OverviewPageProps> = ({
   const [nextUpCases, setNextUpCases] = useState<IncidentCaseSummary[]>([]);
   const [topAreas, setTopAreas] = useState<AreaWorkloadSummary[]>([]);
   const [lastRefreshed, setLastRefreshed] = useState<string>('');
+  const [loadError, setLoadError] = useState(false);
+  const [retryVersion, setRetryVersion] = useState(0);
 
   useEffect(() => {
     let active = true;
+    setLoadError(false);
 
     Promise.all([
       caseOperationsService.getDepartmentWorkSummary(departmentId),
@@ -76,14 +79,14 @@ export const OverviewPage: React.FC<OverviewPageProps> = ({
         });
         setLastRefreshed(`Updated today at ${pktTime} PKT`);
       })
-      .catch((err) => {
-        console.warn('Overview data loading failed:', err);
+      .catch(() => {
+        if (active) setLoadError(true);
       });
 
     return () => {
       active = false;
     };
-  }, [departmentId]);
+  }, [departmentId, retryVersion]);
 
   // Stage percentages for progress bars
   const stageStats = useMemo(() => {
@@ -95,6 +98,13 @@ export const OverviewPage: React.FC<OverviewPageProps> = ({
       donePct: Math.min(100, Math.round((summary.casesCompleted / total) * 100)),
     };
   }, [summary]);
+
+  if (loadError) return (
+    <div className="overview-page">
+      <p role="alert">Department overview could not be loaded. Please retry.</p>
+      <button type="button" className="view-chip" onClick={() => setRetryVersion(v => v + 1)}>Retry</button>
+    </div>
+  );
 
   return (
     <div className={`overview-page ${density === 'compact' ? 'density-compact' : 'density-comfortable'}`}>

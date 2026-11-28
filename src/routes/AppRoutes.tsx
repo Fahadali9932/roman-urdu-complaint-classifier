@@ -31,9 +31,13 @@ const AdminRequiredRoute: React.FC<{children: React.ReactNode}> = ({children}) =
   return isAuthenticated ? <>{children}</> : <Navigate to="/admin/login" replace />;
 };
 const DepartmentRequiredRoute: React.FC<{children: React.ReactNode}> = ({children}) => {
-  const {isAuthenticated,isCheckingSession}=useDepartmentAuth();
+  const {isAuthenticated,isCheckingSession,session}=useDepartmentAuth();
   if(isCheckingSession)return <div role="status" className="p-8 text-sm">Verifying secure session…</div>;
-  return isAuthenticated ? <>{children}</> : <Navigate to="/department/login" replace />;
+  if (!isAuthenticated) return <Navigate to="/department/login" replace />;
+  // Remount the private workspace whenever the verified staff identity or scope changes.
+  // Do not carry detail panels, cached rows or modal state into another staff session.
+  const scopeKey = JSON.stringify([session?.userId, session?.username, session?.departmentId, session?.role, session?.authenticatedAt]);
+  return <React.Fragment key={scopeKey}>{children}</React.Fragment>;
 };
 
 export const AppRoutes: React.FC = () => {
