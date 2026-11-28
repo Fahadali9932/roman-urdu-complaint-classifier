@@ -12,6 +12,7 @@ import type {
 import type { IComplaintService } from './IComplaintService';
 import { complaintService as mockComplaintService } from './MockComplaintService';
 import { verifySindhLocation } from '../lib/geo/sindhEligibility';
+import { parseGuestClaimResponse } from './guestClaimResponse';
 
 const fallback = mockComplaintService;
 
@@ -387,11 +388,7 @@ export class SupabaseComplaintService implements IComplaintService {
       };
     }
 
-    return {
-      success: true,
-      complaintId: data?.complaint_id,
-      referenceNumber: data?.reference_number,
-    };
+    return parseGuestClaimResponse(data);
   }
 
   async getOverviewStats(): Promise<CitizenOverviewStats> {
