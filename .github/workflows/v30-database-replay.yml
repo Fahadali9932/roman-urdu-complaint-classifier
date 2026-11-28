@@ -5,6 +5,8 @@ on:
     paths:
       - 'docs/database-recovery/**'
       - 'scripts/prepare-recovery-bootstrap.mjs'
+      - 'scripts/verify-canonical-migrations.mjs'
+      - 'supabase/migrations/**'
       - 'scripts/compare-recovery-catalog.mjs'
       - 'supabase/tests/v30_4_guest_claim_security.sql'
       - '.github/workflows/v30-database-replay.yml'
@@ -28,7 +30,9 @@ jobs:
         with:
           version: 2.122.1
       - name: Verify recovered SQL sources
-        run: node scripts/verify-migration-recovery.mjs
+        run: |
+          node scripts/verify-migration-recovery.mjs
+          node scripts/verify-canonical-migrations.mjs
       - name: Prepare isolated candidate
         shell: bash
         run: |

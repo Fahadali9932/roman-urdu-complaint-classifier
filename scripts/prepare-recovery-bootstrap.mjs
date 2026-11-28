@@ -30,18 +30,20 @@ const insertion = exact.findIndex(r=>r.version === '20261128071733');
 if (insertion < 0) throw new Error('Missing V23 anchor');
 const ordered = [...exact.slice(0,insertion), ...candidates.sort((a,b)=>a.version.localeCompare(b.version)), ...exact.slice(insertion)];
 const plan = [];
-for (const [i, record] of ordered.entries()) {
-  const source = path.resolve(root, record.repo_path);
+for (const record of ordered) {
+  const source = path.resolve(root, record.canonical_path);
   if (!source.startsWith(root + path.sep)) throw new Error('Unsafe source path');
   const bytes = fs.readFileSync(source);
   const blob = createHash('sha1').update(Buffer.from('blob ' + bytes.length + '\0')).update(bytes).digest('hex');
   if (blob !== record.git_blob_sha || (record.md5 && createHash('md5').update(bytes).digest('hex') !== record.md5)) throw new Error('Source checksum mismatch: ' + record.version);
-  const timestamp = new Date(Date.UTC(2000,0,1,0,0,i)).toISOString().replace(/[-:T]/g,'').slice(0,14);
+  const timestamp = record.canonical_version;
+  if (!/^\d{14}$/.test(timestamp)) throw new Error('Invalid canonical version');
   if (!/^[a-zA-Z0-9_]+$/.test(record.name)) throw new Error('Unexpected migration name');
-  const filename = timestamp + '_' + record.name + '.sql';
+  const filename = path.basename(record.canonical_path);
+  if (filename !== timestamp + '_' + record.name + '.sql') throw new Error('Canonical filename mismatch');
   fs.writeFileSync(path.join(migrations,filename),bytes,{flag:'wx'});
-  plan.push({filename,journal_version:record.version,source:record.repo_path,kind:record.kind});
+  plan.push({filename,journal_version:record.version,source:record.canonical_path,kind:record.kind});
 }
 fs.writeFileSync(path.join(workspace,'candidate-replay-plan.json'),JSON.stringify(plan,null,2)+'\n',{flag:'wx'});
 console.log('Prepared ' + plan.length + ' candidate migrations in disposable workspace only.');
-console.log('V14/V16 dependency placement is provisional until clean replay and catalog comparison pass.');
+console.log('Canonical files are copied exactly; linked environments are not touched.');

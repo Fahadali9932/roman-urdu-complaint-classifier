@@ -1,5 +1,5 @@
 {
-  "status": "all 55 available staging SQL statements mapped and verified; two metadata-only candidates; not an executable migration chain",
+  "status": "clean replay verified; canonical fresh-bootstrap chain on isolated branch; linked migration history alignment pending",
   "base_commit": "85fa209f8397a075a39c241c2530a79c1325c047",
   "historical_source_commit": "bea68e05b310e8f59e5dd1e687ddfb5e94f05a8e",
   "staging_recent": [
@@ -233,10 +233,10 @@
     }
   ],
   "open_gates": [
-    "V14/V16 journal entries contain no SQL; historical candidates cannot be verified against deployed statements",
-    "determine dependency ordering for duplicate, backfilled, and future-dated migration records",
-    "disposable local Supabase replay and schema/RLS/RPC ACL/storage/lifecycle comparison required before canonical migration changes",
-    "existing canonical migrations deliberately unchanged; do not repair or reset linked staging/production"
+    "V14/V16 journal metadata-only; historical SQL replay matches catalog but original executed statements are unavailable",
+    "canonical local replay on actual new directory and extended schema/behavior verification pending",
+    "linked staging and production migration history alignment is not authorized or completed; never push/reset/repair linked project using this chain",
+    "classifier and authenticated browser QA remain separate release gates"
   ],
   "staging_inventory": [
     {
@@ -245,8 +245,10 @@
       "md5": "0fa3b9d178d035e0d16406bc8dd8aea5",
       "chars": 15137,
       "git_blob_sha": "9d8c882835e342494aaaf63f4f72d7c4f59b6c78",
-      "repo_path": "supabase/migrations/20261113000000_staff_access_management.sql",
-      "kind": "existing_canonical_exact"
+      "repo_path": "docs/database-recovery/legacy-canonical/20261113000000_staff_access_management.sql",
+      "kind": "existing_canonical_exact",
+      "canonical_version": "20261120121507",
+      "canonical_path": "supabase/migrations/20261120121507_v20261113000000_staff_access_management.sql"
     },
     {
       "version": "20261120162832",
@@ -255,7 +257,9 @@
       "chars": 4933,
       "git_blob_sha": "c663ec3f852252fdc3f482ab84a7148021a69470",
       "repo_path": "docs/database-recovery/staging-sql/20261120162832_v13_9_harden_staff_access_rpc_permissions.sql",
-      "kind": "archived_exact"
+      "kind": "archived_exact",
+      "canonical_version": "20261120162832",
+      "canonical_path": "supabase/migrations/20261120162832_v13_9_harden_staff_access_rpc_permissions.sql"
     },
     {
       "version": "20261120191952",
@@ -263,8 +267,10 @@
       "md5": "9d6e384a0cd0f50b512af987f71239ef",
       "chars": 30920,
       "git_blob_sha": "88e198a063c00836665b1ba8d0bf4037dd34be20",
-      "repo_path": "supabase/migrations/20261114000000_core_complaints_and_privacy.sql",
-      "kind": "existing_canonical_exact"
+      "repo_path": "docs/database-recovery/legacy-canonical/20261114000000_core_complaints_and_privacy.sql",
+      "kind": "existing_canonical_exact",
+      "canonical_version": "20261120191952",
+      "canonical_path": "supabase/migrations/20261120191952_v13_10_backfill_20261114_core_complaints_privacy.sql"
     },
     {
       "version": "20261120192010",
@@ -273,7 +279,9 @@
       "chars": 4908,
       "git_blob_sha": "ba3eb6c85b4650b415ae7b2c7ac393ac7ede07e8",
       "repo_path": "docs/database-recovery/staging-sql/20261120192010_v13_10_backfill_20261114000003_controlled_demonstration_submissions.sql",
-      "kind": "archived_exact"
+      "kind": "archived_exact",
+      "canonical_version": "20261120192010",
+      "canonical_path": "supabase/migrations/20261120192010_v13_10_backfill_20261114000003_controlled_demonstration_submissions.sql"
     },
     {
       "version": "20261120200405",
@@ -282,7 +290,9 @@
       "chars": 11160,
       "git_blob_sha": "f7b321012d06109d64b4358c7e7aef125ae80159",
       "repo_path": "docs/database-recovery/staging-sql/20261120200405_v13_10_backfill_20261115000000_security_hardening_reconciled.sql",
-      "kind": "archived_exact"
+      "kind": "archived_exact",
+      "canonical_version": "20261120200405",
+      "canonical_path": "supabase/migrations/20261120200405_v13_10_backfill_20261115000000_security_hardening_reconciled.sql"
     },
     {
       "version": "20261120200423",
@@ -291,7 +301,9 @@
       "chars": 1366,
       "git_blob_sha": "9eaefc7a3f1f45cdca507c649ebbf759eb73ebe3",
       "repo_path": "docs/database-recovery/staging-sql/20261120200423_v13_10_backfill_20261115000001_revoke_legacy_client_grants.sql",
-      "kind": "archived_exact"
+      "kind": "archived_exact",
+      "canonical_version": "20261120200423",
+      "canonical_path": "supabase/migrations/20261120200423_v13_10_backfill_20261115000001_revoke_legacy_client_grants.sql"
     },
     {
       "version": "20261120200431",
@@ -300,7 +312,9 @@
       "chars": 279,
       "git_blob_sha": "f04d53c99fae6faa269cc382a93bbda6af6bf2f1",
       "repo_path": "docs/database-recovery/staging-sql/20261120200431_v13_10_backfill_20261115000002_close_department_view.sql",
-      "kind": "archived_exact"
+      "kind": "archived_exact",
+      "canonical_version": "20261120200431",
+      "canonical_path": "supabase/migrations/20261120200431_v13_10_backfill_20261115000002_close_department_view.sql"
     },
     {
       "version": "20261120200457",
@@ -309,7 +323,9 @@
       "chars": 1060,
       "git_blob_sha": "211f972b3103c2e86317ce4958bbfcfdd2aa6f77",
       "repo_path": "docs/database-recovery/staging-sql/20261120200457_v13_10_backfill_20261115000003_remove_anonymous_definer_access.sql",
-      "kind": "archived_exact"
+      "kind": "archived_exact",
+      "canonical_version": "20261120200457",
+      "canonical_path": "supabase/migrations/20261120200457_v13_10_backfill_20261115000003_remove_anonymous_definer_access.sql"
     },
     {
       "version": "20261120200519",
@@ -318,7 +334,9 @@
       "chars": 5916,
       "git_blob_sha": "485801121816156f554ea40251adf7a844baa812",
       "repo_path": "docs/database-recovery/staging-sql/20261120200519_v13_10_backfill_20261116000000_live_citizen_submission.sql",
-      "kind": "archived_exact"
+      "kind": "archived_exact",
+      "canonical_version": "20261120200519",
+      "canonical_path": "supabase/migrations/20261120200519_v13_10_backfill_20261116000000_live_citizen_submission.sql"
     },
     {
       "version": "20261120200538",
@@ -327,7 +345,9 @@
       "chars": 757,
       "git_blob_sha": "9c90351b37e2565e37c5afd842c63bb0fec7c21a",
       "repo_path": "docs/database-recovery/staging-sql/20261120200538_v13_10_backfill_20261116000001_citizen_profile_trigger.sql",
-      "kind": "archived_exact"
+      "kind": "archived_exact",
+      "canonical_version": "20261120200538",
+      "canonical_path": "supabase/migrations/20261120200538_v13_10_backfill_20261116000001_citizen_profile_trigger.sql"
     },
     {
       "version": "20261120200546",
@@ -336,7 +356,9 @@
       "chars": 93,
       "git_blob_sha": "ce0d288937f097b614353c1431c2c1e05c9b25cc",
       "repo_path": "docs/database-recovery/staging-sql/20261120200546_v13_10_backfill_20261116000002_revoke_citizen_profile_trigger_execute.sql",
-      "kind": "archived_exact"
+      "kind": "archived_exact",
+      "canonical_version": "20261120200546",
+      "canonical_path": "supabase/migrations/20261120200546_v13_10_backfill_20261116000002_revoke_citizen_profile_trigger_execute.sql"
     },
     {
       "version": "20261120200608",
@@ -345,7 +367,9 @@
       "chars": 8161,
       "git_blob_sha": "ac9c8e6cccd80fb5761eb9ba93c42001ec167ec9",
       "repo_path": "docs/database-recovery/staging-sql/20261120200608_v13_10_backfill_20261117000000_department_acceptance_workflow.sql",
-      "kind": "archived_exact"
+      "kind": "archived_exact",
+      "canonical_version": "20261120200608",
+      "canonical_path": "supabase/migrations/20261120200608_v13_10_backfill_20261117000000_department_acceptance_workflow.sql"
     },
     {
       "version": "20261120200627",
@@ -354,7 +378,9 @@
       "chars": 10830,
       "git_blob_sha": "acfc49cda4c786a61600ae9cdba9cc587c4318ae",
       "repo_path": "docs/database-recovery/staging-sql/20261120200627_v13_10_backfill_20261118000000_guest_complaint_submission_and_claiming.sql",
-      "kind": "archived_exact"
+      "kind": "archived_exact",
+      "canonical_version": "20261120200627",
+      "canonical_path": "supabase/migrations/20261120200627_v13_10_backfill_20261118000000_guest_complaint_submission_and_claiming.sql"
     },
     {
       "version": "20261120200647",
@@ -363,7 +389,9 @@
       "chars": 8404,
       "git_blob_sha": "6eaeddd51d68d9fe0462444376b11ba1ea710104",
       "repo_path": "docs/database-recovery/staging-sql/20261120200647_v13_10_backfill_20261119000000_live_guest_claim_alignment.sql",
-      "kind": "archived_exact"
+      "kind": "archived_exact",
+      "canonical_version": "20261120200647",
+      "canonical_path": "supabase/migrations/20261120200647_v13_10_backfill_20261119000000_live_guest_claim_alignment.sql"
     },
     {
       "version": "20261120200654",
@@ -372,7 +400,9 @@
       "chars": 687,
       "git_blob_sha": "f796684b27519e548641042a29e452328a70a2c3",
       "repo_path": "docs/database-recovery/staging-sql/20261120200654_v13_10_backfill_20261119000001_revoke_guest_rpc_public_access.sql",
-      "kind": "archived_exact"
+      "kind": "archived_exact",
+      "canonical_version": "20261120200654",
+      "canonical_path": "supabase/migrations/20261120200654_v13_10_backfill_20261119000001_revoke_guest_rpc_public_access.sql"
     },
     {
       "version": "20261120200723",
@@ -381,7 +411,9 @@
       "chars": 8469,
       "git_blob_sha": "6a009d01caebb1a23b1969e83c456612637d5ddc",
       "repo_path": "docs/database-recovery/staging-sql/20261120200723_v13_10_backfill_20261120000000_staff_classification_review_queue.sql",
-      "kind": "archived_exact"
+      "kind": "archived_exact",
+      "canonical_version": "20261120200723",
+      "canonical_path": "supabase/migrations/20261120200723_v13_10_backfill_20261120000000_staff_classification_review_queue.sql"
     },
     {
       "version": "20261120200749",
@@ -390,7 +422,9 @@
       "chars": 10257,
       "git_blob_sha": "af39e46d057de91d6c2504f9e81666afb2e725fa",
       "repo_path": "docs/database-recovery/staging-sql/20261120200749_v13_10_backfill_20261121000000_intelligent_privacy_and_sanitization.sql",
-      "kind": "archived_exact"
+      "kind": "archived_exact",
+      "canonical_version": "20261120200749",
+      "canonical_path": "supabase/migrations/20261120200749_v13_10_backfill_20261121000000_intelligent_privacy_and_sanitization.sql"
     },
     {
       "version": "20261120200756",
@@ -399,7 +433,9 @@
       "chars": 5668,
       "git_blob_sha": "09b24dacf7e9c18edb86659bbec2349f7bba9ac5",
       "repo_path": "docs/database-recovery/staging-sql/20261120200756_v13_10_backfill_20261122000000_staff_priority_override.sql",
-      "kind": "archived_exact"
+      "kind": "archived_exact",
+      "canonical_version": "20261120200756",
+      "canonical_path": "supabase/migrations/20261120200756_v13_10_backfill_20261122000000_staff_priority_override.sql"
     },
     {
       "version": "20261120200814",
@@ -408,7 +444,9 @@
       "chars": 12434,
       "git_blob_sha": "e28d3855d1e218dfa02d46670e970c5dab6196c0",
       "repo_path": "docs/database-recovery/staging-sql/20261120200814_v13_10_backfill_20261123000000_case_operations_desk_v5.sql",
-      "kind": "archived_exact"
+      "kind": "archived_exact",
+      "canonical_version": "20261120200814",
+      "canonical_path": "supabase/migrations/20261120200814_v13_10_backfill_20261123000000_case_operations_desk_v5.sql"
     },
     {
       "version": "20261120200823",
@@ -417,7 +455,9 @@
       "chars": 3439,
       "git_blob_sha": "0402d3ad1c3aef92bec8b3c19c51d9be9c5f2e4b",
       "repo_path": "docs/database-recovery/staging-sql/20261120200823_v13_10_backfill_20261124000000_guest_numeric_tracking_v6.sql",
-      "kind": "archived_exact"
+      "kind": "archived_exact",
+      "canonical_version": "20261120200823",
+      "canonical_path": "supabase/migrations/20261120200823_v13_10_backfill_20261124000000_guest_numeric_tracking_v6.sql"
     },
     {
       "version": "20261120201043",
@@ -426,7 +466,9 @@
       "chars": 4061,
       "git_blob_sha": "2cbc4be658cb44f76708b875bec32547fd9bddab",
       "repo_path": "docs/database-recovery/staging-sql/20261120201043_v13_10_backfill_20261125000000_multi_department_schema_corrected.sql",
-      "kind": "archived_exact"
+      "kind": "archived_exact",
+      "canonical_version": "20261120201043",
+      "canonical_path": "supabase/migrations/20261120201043_v13_10_backfill_20261125000000_multi_department_schema_corrected.sql"
     },
     {
       "version": "20261120201152",
@@ -435,7 +477,9 @@
       "chars": 23735,
       "git_blob_sha": "6e9fa027d3a848a70dc477eb6b50ca0224c3e8a3",
       "repo_path": "docs/database-recovery/staging-sql/20261120201152_v13_10_backfill_20261126000000_close_privileged_intake_and_repair_privacy.sql",
-      "kind": "archived_exact"
+      "kind": "archived_exact",
+      "canonical_version": "20261120201152",
+      "canonical_path": "supabase/migrations/20261120201152_v13_10_backfill_20261126000000_close_privileged_intake_and_repair_privacy.sql"
     },
     {
       "version": "20261120201215",
@@ -444,7 +488,9 @@
       "chars": 12136,
       "git_blob_sha": "0f284fdb9370f379452a9baabce6815fd24685a5",
       "repo_path": "docs/database-recovery/staging-sql/20261120201215_v13_10_backfill_20261126000001_shared_ai_classification_reviews.sql",
-      "kind": "archived_exact"
+      "kind": "archived_exact",
+      "canonical_version": "20261120201215",
+      "canonical_path": "supabase/migrations/20261120201215_v13_10_backfill_20261126000001_shared_ai_classification_reviews.sql"
     },
     {
       "version": "20261120201445",
@@ -453,7 +499,9 @@
       "chars": 4933,
       "git_blob_sha": "c663ec3f852252fdc3f482ab84a7148021a69470",
       "repo_path": "docs/database-recovery/staging-sql/20261120201445_v13_10_final_20261127000000_harden_staff_access_rpc_permissions.sql",
-      "kind": "archived_exact"
+      "kind": "archived_exact",
+      "canonical_version": "20261120201445",
+      "canonical_path": "supabase/migrations/20261120201445_v13_10_final_20261127000000_harden_staff_access_rpc_permissions.sql"
     },
     {
       "version": "20261120201452",
@@ -462,7 +510,9 @@
       "chars": 1403,
       "git_blob_sha": "44ed98d831a6ba855ab5f51db31bd65d46e629ae",
       "repo_path": "docs/database-recovery/staging-sql/20261120201452_v13_10_final_20261127000001_close_public_complaint_rpc_access.sql",
-      "kind": "archived_exact"
+      "kind": "archived_exact",
+      "canonical_version": "20261120201452",
+      "canonical_path": "supabase/migrations/20261120201452_v13_10_final_20261127000001_close_public_complaint_rpc_access.sql"
     },
     {
       "version": "20261120201734",
@@ -471,7 +521,9 @@
       "chars": 5906,
       "git_blob_sha": "b8ff27daa1652a85a61f3b87b4fe30d7882dad49",
       "repo_path": "docs/database-recovery/staging-sql/20261120201734_v13_10_case_rpc_hardening.sql",
-      "kind": "archived_exact"
+      "kind": "archived_exact",
+      "canonical_version": "20261120201734",
+      "canonical_path": "supabase/migrations/20261120201734_v13_10_case_rpc_hardening.sql"
     },
     {
       "version": "20261120202820",
@@ -480,7 +532,9 @@
       "chars": 3781,
       "git_blob_sha": "1b715bbfb493c0e9f796aa53b00628e2a312de36",
       "repo_path": "docs/database-recovery/staging-sql/20261120202820_v13_10_guest_status_invalid_column_repair.sql",
-      "kind": "archived_exact"
+      "kind": "archived_exact",
+      "canonical_version": "20261120202820",
+      "canonical_path": "supabase/migrations/20261120202820_v13_10_guest_status_invalid_column_repair.sql"
     },
     {
       "version": "20261121082031",
@@ -489,7 +543,9 @@
       "chars": 9338,
       "git_blob_sha": "c52a519004e00ed7a548c59f89fd17bed4b933ad",
       "repo_path": "docs/database-recovery/staging-sql/20261121082031_v13_11_corrected_v13_10_reassignment_consistency.sql",
-      "kind": "archived_exact"
+      "kind": "archived_exact",
+      "canonical_version": "20261121082031",
+      "canonical_path": "supabase/migrations/20261121082031_v13_11_corrected_v13_10_reassignment_consistency.sql"
     },
     {
       "version": "20261121082042",
@@ -498,7 +554,9 @@
       "chars": 3838,
       "git_blob_sha": "c926fc87e2436fee74d98398a258556f1b1525e6",
       "repo_path": "docs/database-recovery/staging-sql/20261121082042_v13_11_persistent_intake_quotas.sql",
-      "kind": "archived_exact"
+      "kind": "archived_exact",
+      "canonical_version": "20261121082042",
+      "canonical_path": "supabase/migrations/20261121082042_v13_11_persistent_intake_quotas.sql"
     },
     {
       "version": "20261121195959",
@@ -507,7 +565,9 @@
       "chars": 5987,
       "git_blob_sha": "cff2c19637bf8f76fc3abec00070631ba76c48f2",
       "repo_path": "docs/database-recovery/staging-sql/20261121195959_v13_16_2_atomic_department_batch_acceptance.sql",
-      "kind": "archived_exact"
+      "kind": "archived_exact",
+      "canonical_version": "20261121195959",
+      "canonical_path": "supabase/migrations/20261121195959_v13_16_2_atomic_department_batch_acceptance.sql"
     },
     {
       "version": "20261121200637",
@@ -516,7 +576,9 @@
       "chars": 5492,
       "git_blob_sha": "cfb2578db30c3f5c0a91aee988368086a6bf4936",
       "repo_path": "docs/database-recovery/staging-sql/20261121200637_v13_16_2_reconcile_atomic_acceptance_guards.sql",
-      "kind": "archived_exact"
+      "kind": "archived_exact",
+      "canonical_version": "20261121200637",
+      "canonical_path": "supabase/migrations/20261121200637_v13_16_2_reconcile_atomic_acceptance_guards.sql"
     },
     {
       "version": "20261122110223",
@@ -525,7 +587,9 @@
       "chars": 1963,
       "git_blob_sha": "905abb0aae12ab9b59a49feb00e06e1b63861dec",
       "repo_path": "docs/database-recovery/staging-sql/20261122110223_v13_13_hide_guest_claim_credentials.sql",
-      "kind": "archived_exact"
+      "kind": "archived_exact",
+      "canonical_version": "20261122110223",
+      "canonical_path": "supabase/migrations/20261122110223_v13_13_hide_guest_claim_credentials.sql"
     },
     {
       "version": "20261122110236",
@@ -534,7 +598,9 @@
       "chars": 4762,
       "git_blob_sha": "367e9cf31b38bfa85ea25057f75cc421c91632c9",
       "repo_path": "docs/database-recovery/staging-sql/20261122110236_v13_17_private_issue_evidence_and_public_map.sql",
-      "kind": "archived_exact"
+      "kind": "archived_exact",
+      "canonical_version": "20261122110236",
+      "canonical_path": "supabase/migrations/20261122110236_v13_17_private_issue_evidence_and_public_map.sql"
     },
     {
       "version": "20261122110732",
@@ -543,7 +609,9 @@
       "chars": 39530,
       "git_blob_sha": "7a332f3e453b964e32763ebfa07f19d46c8fd4d4",
       "repo_path": "docs/database-recovery/staging-sql/20261122110732_v13_18_verified_department_work_orders.sql",
-      "kind": "archived_exact"
+      "kind": "archived_exact",
+      "canonical_version": "20261122110732",
+      "canonical_path": "supabase/migrations/20261122110732_v13_18_verified_department_work_orders.sql"
     },
     {
       "version": "20261122111314",
@@ -552,7 +620,9 @@
       "chars": 1074,
       "git_blob_sha": "be8ac3ed1a327d0c3f5716a7d7d1bfed0c0a91b2",
       "repo_path": "docs/database-recovery/staging-sql/20261122111314_v13_18_monotonic_evidence_timestamps.sql",
-      "kind": "archived_exact"
+      "kind": "archived_exact",
+      "canonical_version": "20261122111314",
+      "canonical_path": "supabase/migrations/20261122111314_v13_18_monotonic_evidence_timestamps.sql"
     },
     {
       "version": "20261128071733",
@@ -561,7 +631,9 @@
       "chars": 10764,
       "git_blob_sha": "3aa85d9a851334a33d60da238d6b7e8c7f6e979e",
       "repo_path": "docs/database-recovery/staging-sql/20261128071733_v23_safe_additive_staging_foundation.sql",
-      "kind": "archived_exact"
+      "kind": "archived_exact",
+      "canonical_version": "20261128071733",
+      "canonical_path": "supabase/migrations/20261128071733_v23_safe_additive_staging_foundation.sql"
     },
     {
       "version": "20261128072027",
@@ -570,7 +642,9 @@
       "chars": 10800,
       "git_blob_sha": "a75efc071b9c0630d230e6ce09c2fcf0fce5e93a",
       "repo_path": "docs/database-recovery/staging-sql/20261128072027_v23_operational_bridge.sql",
-      "kind": "archived_exact"
+      "kind": "archived_exact",
+      "canonical_version": "20261128072027",
+      "canonical_path": "supabase/migrations/20261128072027_v23_operational_bridge.sql"
     },
     {
       "version": "20261128072057",
@@ -579,7 +653,9 @@
       "chars": 5708,
       "git_blob_sha": "91fccac3caec6da91357dbaa0db25fa7be96cc9c",
       "repo_path": "docs/database-recovery/staging-sql/20261128072057_v23_operational_guard_null_safety.sql",
-      "kind": "archived_exact"
+      "kind": "archived_exact",
+      "canonical_version": "20261128072057",
+      "canonical_path": "supabase/migrations/20261128072057_v23_operational_guard_null_safety.sql"
     },
     {
       "version": "20261128072256",
@@ -588,7 +664,9 @@
       "chars": 11275,
       "git_blob_sha": "132997ebd16adc8a683f9ced91d7d3ff7ec2cf8c",
       "repo_path": "docs/database-recovery/staging-sql/20261128072256_v23_verified_evidence_workflow.sql",
-      "kind": "archived_exact"
+      "kind": "archived_exact",
+      "canonical_version": "20261128072256",
+      "canonical_path": "supabase/migrations/20261128072256_v23_verified_evidence_workflow.sql"
     },
     {
       "version": "20261128072601",
@@ -597,7 +675,9 @@
       "chars": 3432,
       "git_blob_sha": "dc9a9f34f2017a7807e73c53b29f13b086e2d05b",
       "repo_path": "docs/database-recovery/staging-sql/20261128072601_v23_atomic_citizen_intake.sql",
-      "kind": "archived_exact"
+      "kind": "archived_exact",
+      "canonical_version": "20261128072601",
+      "canonical_path": "supabase/migrations/20261128072601_v23_atomic_citizen_intake.sql"
     },
     {
       "version": "20261128072714",
@@ -606,7 +686,9 @@
       "chars": 9229,
       "git_blob_sha": "7781c6190589a3f618f0ec304fa249d460f7bbf3",
       "repo_path": "docs/database-recovery/staging-sql/20261128072714_v23_officer_onboarding_guards.sql",
-      "kind": "archived_exact"
+      "kind": "archived_exact",
+      "canonical_version": "20261128072714",
+      "canonical_path": "supabase/migrations/20261128072714_v23_officer_onboarding_guards.sql"
     },
     {
       "version": "20261128073114",
@@ -615,7 +697,9 @@
       "chars": 1583,
       "git_blob_sha": "58ce38c5e9abc35c58a971dfad7959f322eec4a4",
       "repo_path": "docs/database-recovery/staging-sql/20261128073114_v23_mandatory_citizen_evidence.sql",
-      "kind": "archived_exact"
+      "kind": "archived_exact",
+      "canonical_version": "20261128073114",
+      "canonical_path": "supabase/migrations/20261128073114_v23_mandatory_citizen_evidence.sql"
     },
     {
       "version": "20261128074200",
@@ -624,7 +708,9 @@
       "chars": 1407,
       "git_blob_sha": "cfff33de87fbaa8eda4c8f43e686b2dac90f5a0a",
       "repo_path": "docs/database-recovery/staging-sql/20261128074200_v23_0c_operational_view_and_status_compatibility.sql",
-      "kind": "archived_exact"
+      "kind": "archived_exact",
+      "canonical_version": "20261128074200",
+      "canonical_path": "supabase/migrations/20261128074200_v23_0c_operational_view_and_status_compatibility.sql"
     },
     {
       "version": "20261128074544",
@@ -633,7 +719,9 @@
       "chars": 11277,
       "git_blob_sha": "f12234f8ee0603b4ef37c3b8060fee7a488350fb",
       "repo_path": "docs/database-recovery/staging-sql/20261128074544_v23_0c2_linked_report_review_and_closure_guards.sql",
-      "kind": "archived_exact"
+      "kind": "archived_exact",
+      "canonical_version": "20261128074544",
+      "canonical_path": "supabase/migrations/20261128074544_v23_0c2_linked_report_review_and_closure_guards.sql"
     },
     {
       "version": "20261128081531",
@@ -642,7 +730,9 @@
       "chars": 1860,
       "git_blob_sha": "14e08490fe46d841ceaad789f5821ea2ec45a1bb",
       "repo_path": "docs/database-recovery/staging-sql/20261128081531_v23_harden_complaint_issue_role_visibility.sql",
-      "kind": "archived_exact"
+      "kind": "archived_exact",
+      "canonical_version": "20261128081531",
+      "canonical_path": "supabase/migrations/20261128081531_v23_harden_complaint_issue_role_visibility.sql"
     },
     {
       "version": "20261128082107",
@@ -651,7 +741,9 @@
       "chars": 2805,
       "git_blob_sha": "103f6105788edcf36be9e1e0142195dad3de6b54",
       "repo_path": "docs/database-recovery/staging-sql/20261128082107_v24_private_staff_login_boundary.sql",
-      "kind": "archived_exact"
+      "kind": "archived_exact",
+      "canonical_version": "20261128082107",
+      "canonical_path": "supabase/migrations/20261128082107_v24_private_staff_login_boundary.sql"
     },
     {
       "version": "20261128082430",
@@ -660,7 +752,9 @@
       "chars": 23682,
       "git_blob_sha": "516b9b4c053d1c4c10eb732b31ce7cecd07b90c5",
       "repo_path": "docs/database-recovery/staging-sql/20261128082430_v25_mfa_and_evidence_access_boundary.sql",
-      "kind": "archived_exact"
+      "kind": "archived_exact",
+      "canonical_version": "20261128082430",
+      "canonical_path": "supabase/migrations/20261128082430_v25_mfa_and_evidence_access_boundary.sql"
     },
     {
       "version": "20261128082436",
@@ -669,7 +763,9 @@
       "chars": 382,
       "git_blob_sha": "b67567eb3c8c8379c472711b2d47f463da284667",
       "repo_path": "docs/database-recovery/staging-sql/20261128082436_v25_admin_mfa_null_fail_closed.sql",
-      "kind": "archived_exact"
+      "kind": "archived_exact",
+      "canonical_version": "20261128082436",
+      "canonical_path": "supabase/migrations/20261128082436_v25_admin_mfa_null_fail_closed.sql"
     },
     {
       "version": "20261128082526",
@@ -678,7 +774,9 @@
       "chars": 3305,
       "git_blob_sha": "429f20520d33e700b2e42e14f47057eb526ddb12",
       "repo_path": "docs/database-recovery/staging-sql/20261128082526_v25_staff_login_alias_quota.sql",
-      "kind": "archived_exact"
+      "kind": "archived_exact",
+      "canonical_version": "20261128082526",
+      "canonical_path": "supabase/migrations/20261128082526_v25_staff_login_alias_quota.sql"
     },
     {
       "version": "20261128111124",
@@ -687,7 +785,9 @@
       "chars": 9575,
       "git_blob_sha": "3f5036b2ed6551a29d881c781754ef5ca25e5ab2",
       "repo_path": "docs/database-recovery/staging-sql/20261128111124_v26_restore_verified_closure_without_public_bypass.sql",
-      "kind": "archived_exact"
+      "kind": "archived_exact",
+      "canonical_version": "20261128111124",
+      "canonical_path": "supabase/migrations/20261128111124_v26_restore_verified_closure_without_public_bypass.sql"
     },
     {
       "version": "20261128111604",
@@ -696,7 +796,9 @@
       "chars": 5915,
       "git_blob_sha": "e77521c370aa3b94d3298e125c0ab3f88032951d",
       "repo_path": "docs/database-recovery/staging-sql/20261128111604_v28_synchronize_deadline_and_ranking.sql",
-      "kind": "archived_exact"
+      "kind": "archived_exact",
+      "canonical_version": "20261128111604",
+      "canonical_path": "supabase/migrations/20261128111604_v28_synchronize_deadline_and_ranking.sql"
     },
     {
       "version": "20261128130657",
@@ -705,7 +807,9 @@
       "chars": 9391,
       "git_blob_sha": "5b3198b6037e797e1cc4dcac56f2aa00cbf864ff",
       "repo_path": "docs/database-recovery/staging-sql/20261128130657_v29_1_canonicalize_legacy_workflow_side_effects.sql",
-      "kind": "archived_exact"
+      "kind": "archived_exact",
+      "canonical_version": "20261128130657",
+      "canonical_path": "supabase/migrations/20261128130657_v29_1_canonicalize_legacy_workflow_side_effects.sql"
     },
     {
       "version": "20261128133148",
@@ -714,7 +818,9 @@
       "chars": 16291,
       "git_blob_sha": "dd72925d57167b7042376c39af15d5b501c7a2b8",
       "repo_path": "docs/database-recovery/staging-sql/20261128133148_v29_2_validate_intake_routing_metadata_at_database_boundary.sql",
-      "kind": "archived_exact"
+      "kind": "archived_exact",
+      "canonical_version": "20261128133148",
+      "canonical_path": "supabase/migrations/20261128133148_v29_2_validate_intake_routing_metadata_at_database_boundary.sql"
     },
     {
       "version": "20261128145106",
@@ -723,7 +829,9 @@
       "chars": 2512,
       "git_blob_sha": "0f0fba603acdae366bb1e9416a413cbaa0cbafac",
       "repo_path": "docs/database-recovery/staging-sql/20261128145106_v30_4_fail_closed_guest_claim.sql",
-      "kind": "archived_exact"
+      "kind": "archived_exact",
+      "canonical_version": "20261128145106",
+      "canonical_path": "supabase/migrations/20261128145106_v30_4_fail_closed_guest_claim.sql"
     },
     {
       "version": "20261128145358",
@@ -732,7 +840,9 @@
       "chars": 3900,
       "git_blob_sha": "a2d24546473a5402c568c2958b1b808c5558d160",
       "repo_path": "docs/database-recovery/staging-sql/20261128145358_v30_4_persistent_guest_claim_quota.sql",
-      "kind": "archived_exact"
+      "kind": "archived_exact",
+      "canonical_version": "20261128145358",
+      "canonical_path": "supabase/migrations/20261128145358_v30_4_persistent_guest_claim_quota.sql"
     },
     {
       "version": "20261205000000",
@@ -741,7 +851,9 @@
       "chars": null,
       "git_blob_sha": "e9f219067914abfc843c4a70478be0f7eda74db1",
       "repo_path": "docs/database-recovery/historical-source/20261205000000_v14_sindh_geo_and_dual_work_proof.sql",
-      "kind": "metadata_only_candidate"
+      "kind": "metadata_only_candidate",
+      "canonical_version": "20261122111315",
+      "canonical_path": "supabase/migrations/20261122111315_v14_sindh_geo_and_dual_work_proof.sql"
     },
     {
       "version": "20261206000000",
@@ -750,7 +862,353 @@
       "chars": null,
       "git_blob_sha": "7ca8814902bf53847b71c701c37bdb07ade0f36a",
       "repo_path": "docs/database-recovery/historical-source/20261206000000_v16_incident_assignment_and_staff.sql",
+      "kind": "metadata_only_candidate",
+      "canonical_version": "20261122111316",
+      "canonical_path": "supabase/migrations/20261122111316_v16_incident_assignment_and_staff.sql"
+    }
+  ],
+  "canonical_order": [
+    {
+      "journal_version": "20261120121507",
+      "canonical_version": "20261120121507",
+      "canonical_path": "supabase/migrations/20261120121507_v20261113000000_staff_access_management.sql",
+      "kind": "existing_canonical_exact"
+    },
+    {
+      "journal_version": "20261120162832",
+      "canonical_version": "20261120162832",
+      "canonical_path": "supabase/migrations/20261120162832_v13_9_harden_staff_access_rpc_permissions.sql",
+      "kind": "archived_exact"
+    },
+    {
+      "journal_version": "20261120191952",
+      "canonical_version": "20261120191952",
+      "canonical_path": "supabase/migrations/20261120191952_v13_10_backfill_20261114_core_complaints_privacy.sql",
+      "kind": "existing_canonical_exact"
+    },
+    {
+      "journal_version": "20261120192010",
+      "canonical_version": "20261120192010",
+      "canonical_path": "supabase/migrations/20261120192010_v13_10_backfill_20261114000003_controlled_demonstration_submissions.sql",
+      "kind": "archived_exact"
+    },
+    {
+      "journal_version": "20261120200405",
+      "canonical_version": "20261120200405",
+      "canonical_path": "supabase/migrations/20261120200405_v13_10_backfill_20261115000000_security_hardening_reconciled.sql",
+      "kind": "archived_exact"
+    },
+    {
+      "journal_version": "20261120200423",
+      "canonical_version": "20261120200423",
+      "canonical_path": "supabase/migrations/20261120200423_v13_10_backfill_20261115000001_revoke_legacy_client_grants.sql",
+      "kind": "archived_exact"
+    },
+    {
+      "journal_version": "20261120200431",
+      "canonical_version": "20261120200431",
+      "canonical_path": "supabase/migrations/20261120200431_v13_10_backfill_20261115000002_close_department_view.sql",
+      "kind": "archived_exact"
+    },
+    {
+      "journal_version": "20261120200457",
+      "canonical_version": "20261120200457",
+      "canonical_path": "supabase/migrations/20261120200457_v13_10_backfill_20261115000003_remove_anonymous_definer_access.sql",
+      "kind": "archived_exact"
+    },
+    {
+      "journal_version": "20261120200519",
+      "canonical_version": "20261120200519",
+      "canonical_path": "supabase/migrations/20261120200519_v13_10_backfill_20261116000000_live_citizen_submission.sql",
+      "kind": "archived_exact"
+    },
+    {
+      "journal_version": "20261120200538",
+      "canonical_version": "20261120200538",
+      "canonical_path": "supabase/migrations/20261120200538_v13_10_backfill_20261116000001_citizen_profile_trigger.sql",
+      "kind": "archived_exact"
+    },
+    {
+      "journal_version": "20261120200546",
+      "canonical_version": "20261120200546",
+      "canonical_path": "supabase/migrations/20261120200546_v13_10_backfill_20261116000002_revoke_citizen_profile_trigger_execute.sql",
+      "kind": "archived_exact"
+    },
+    {
+      "journal_version": "20261120200608",
+      "canonical_version": "20261120200608",
+      "canonical_path": "supabase/migrations/20261120200608_v13_10_backfill_20261117000000_department_acceptance_workflow.sql",
+      "kind": "archived_exact"
+    },
+    {
+      "journal_version": "20261120200627",
+      "canonical_version": "20261120200627",
+      "canonical_path": "supabase/migrations/20261120200627_v13_10_backfill_20261118000000_guest_complaint_submission_and_claiming.sql",
+      "kind": "archived_exact"
+    },
+    {
+      "journal_version": "20261120200647",
+      "canonical_version": "20261120200647",
+      "canonical_path": "supabase/migrations/20261120200647_v13_10_backfill_20261119000000_live_guest_claim_alignment.sql",
+      "kind": "archived_exact"
+    },
+    {
+      "journal_version": "20261120200654",
+      "canonical_version": "20261120200654",
+      "canonical_path": "supabase/migrations/20261120200654_v13_10_backfill_20261119000001_revoke_guest_rpc_public_access.sql",
+      "kind": "archived_exact"
+    },
+    {
+      "journal_version": "20261120200723",
+      "canonical_version": "20261120200723",
+      "canonical_path": "supabase/migrations/20261120200723_v13_10_backfill_20261120000000_staff_classification_review_queue.sql",
+      "kind": "archived_exact"
+    },
+    {
+      "journal_version": "20261120200749",
+      "canonical_version": "20261120200749",
+      "canonical_path": "supabase/migrations/20261120200749_v13_10_backfill_20261121000000_intelligent_privacy_and_sanitization.sql",
+      "kind": "archived_exact"
+    },
+    {
+      "journal_version": "20261120200756",
+      "canonical_version": "20261120200756",
+      "canonical_path": "supabase/migrations/20261120200756_v13_10_backfill_20261122000000_staff_priority_override.sql",
+      "kind": "archived_exact"
+    },
+    {
+      "journal_version": "20261120200814",
+      "canonical_version": "20261120200814",
+      "canonical_path": "supabase/migrations/20261120200814_v13_10_backfill_20261123000000_case_operations_desk_v5.sql",
+      "kind": "archived_exact"
+    },
+    {
+      "journal_version": "20261120200823",
+      "canonical_version": "20261120200823",
+      "canonical_path": "supabase/migrations/20261120200823_v13_10_backfill_20261124000000_guest_numeric_tracking_v6.sql",
+      "kind": "archived_exact"
+    },
+    {
+      "journal_version": "20261120201043",
+      "canonical_version": "20261120201043",
+      "canonical_path": "supabase/migrations/20261120201043_v13_10_backfill_20261125000000_multi_department_schema_corrected.sql",
+      "kind": "archived_exact"
+    },
+    {
+      "journal_version": "20261120201152",
+      "canonical_version": "20261120201152",
+      "canonical_path": "supabase/migrations/20261120201152_v13_10_backfill_20261126000000_close_privileged_intake_and_repair_privacy.sql",
+      "kind": "archived_exact"
+    },
+    {
+      "journal_version": "20261120201215",
+      "canonical_version": "20261120201215",
+      "canonical_path": "supabase/migrations/20261120201215_v13_10_backfill_20261126000001_shared_ai_classification_reviews.sql",
+      "kind": "archived_exact"
+    },
+    {
+      "journal_version": "20261120201445",
+      "canonical_version": "20261120201445",
+      "canonical_path": "supabase/migrations/20261120201445_v13_10_final_20261127000000_harden_staff_access_rpc_permissions.sql",
+      "kind": "archived_exact"
+    },
+    {
+      "journal_version": "20261120201452",
+      "canonical_version": "20261120201452",
+      "canonical_path": "supabase/migrations/20261120201452_v13_10_final_20261127000001_close_public_complaint_rpc_access.sql",
+      "kind": "archived_exact"
+    },
+    {
+      "journal_version": "20261120201734",
+      "canonical_version": "20261120201734",
+      "canonical_path": "supabase/migrations/20261120201734_v13_10_case_rpc_hardening.sql",
+      "kind": "archived_exact"
+    },
+    {
+      "journal_version": "20261120202820",
+      "canonical_version": "20261120202820",
+      "canonical_path": "supabase/migrations/20261120202820_v13_10_guest_status_invalid_column_repair.sql",
+      "kind": "archived_exact"
+    },
+    {
+      "journal_version": "20261121082031",
+      "canonical_version": "20261121082031",
+      "canonical_path": "supabase/migrations/20261121082031_v13_11_corrected_v13_10_reassignment_consistency.sql",
+      "kind": "archived_exact"
+    },
+    {
+      "journal_version": "20261121082042",
+      "canonical_version": "20261121082042",
+      "canonical_path": "supabase/migrations/20261121082042_v13_11_persistent_intake_quotas.sql",
+      "kind": "archived_exact"
+    },
+    {
+      "journal_version": "20261121195959",
+      "canonical_version": "20261121195959",
+      "canonical_path": "supabase/migrations/20261121195959_v13_16_2_atomic_department_batch_acceptance.sql",
+      "kind": "archived_exact"
+    },
+    {
+      "journal_version": "20261121200637",
+      "canonical_version": "20261121200637",
+      "canonical_path": "supabase/migrations/20261121200637_v13_16_2_reconcile_atomic_acceptance_guards.sql",
+      "kind": "archived_exact"
+    },
+    {
+      "journal_version": "20261122110223",
+      "canonical_version": "20261122110223",
+      "canonical_path": "supabase/migrations/20261122110223_v13_13_hide_guest_claim_credentials.sql",
+      "kind": "archived_exact"
+    },
+    {
+      "journal_version": "20261122110236",
+      "canonical_version": "20261122110236",
+      "canonical_path": "supabase/migrations/20261122110236_v13_17_private_issue_evidence_and_public_map.sql",
+      "kind": "archived_exact"
+    },
+    {
+      "journal_version": "20261122110732",
+      "canonical_version": "20261122110732",
+      "canonical_path": "supabase/migrations/20261122110732_v13_18_verified_department_work_orders.sql",
+      "kind": "archived_exact"
+    },
+    {
+      "journal_version": "20261122111314",
+      "canonical_version": "20261122111314",
+      "canonical_path": "supabase/migrations/20261122111314_v13_18_monotonic_evidence_timestamps.sql",
+      "kind": "archived_exact"
+    },
+    {
+      "journal_version": "20261205000000",
+      "canonical_version": "20261122111315",
+      "canonical_path": "supabase/migrations/20261122111315_v14_sindh_geo_and_dual_work_proof.sql",
       "kind": "metadata_only_candidate"
+    },
+    {
+      "journal_version": "20261206000000",
+      "canonical_version": "20261122111316",
+      "canonical_path": "supabase/migrations/20261122111316_v16_incident_assignment_and_staff.sql",
+      "kind": "metadata_only_candidate"
+    },
+    {
+      "journal_version": "20261128071733",
+      "canonical_version": "20261128071733",
+      "canonical_path": "supabase/migrations/20261128071733_v23_safe_additive_staging_foundation.sql",
+      "kind": "archived_exact"
+    },
+    {
+      "journal_version": "20261128072027",
+      "canonical_version": "20261128072027",
+      "canonical_path": "supabase/migrations/20261128072027_v23_operational_bridge.sql",
+      "kind": "archived_exact"
+    },
+    {
+      "journal_version": "20261128072057",
+      "canonical_version": "20261128072057",
+      "canonical_path": "supabase/migrations/20261128072057_v23_operational_guard_null_safety.sql",
+      "kind": "archived_exact"
+    },
+    {
+      "journal_version": "20261128072256",
+      "canonical_version": "20261128072256",
+      "canonical_path": "supabase/migrations/20261128072256_v23_verified_evidence_workflow.sql",
+      "kind": "archived_exact"
+    },
+    {
+      "journal_version": "20261128072601",
+      "canonical_version": "20261128072601",
+      "canonical_path": "supabase/migrations/20261128072601_v23_atomic_citizen_intake.sql",
+      "kind": "archived_exact"
+    },
+    {
+      "journal_version": "20261128072714",
+      "canonical_version": "20261128072714",
+      "canonical_path": "supabase/migrations/20261128072714_v23_officer_onboarding_guards.sql",
+      "kind": "archived_exact"
+    },
+    {
+      "journal_version": "20261128073114",
+      "canonical_version": "20261128073114",
+      "canonical_path": "supabase/migrations/20261128073114_v23_mandatory_citizen_evidence.sql",
+      "kind": "archived_exact"
+    },
+    {
+      "journal_version": "20261128074200",
+      "canonical_version": "20261128074200",
+      "canonical_path": "supabase/migrations/20261128074200_v23_0c_operational_view_and_status_compatibility.sql",
+      "kind": "archived_exact"
+    },
+    {
+      "journal_version": "20261128074544",
+      "canonical_version": "20261128074544",
+      "canonical_path": "supabase/migrations/20261128074544_v23_0c2_linked_report_review_and_closure_guards.sql",
+      "kind": "archived_exact"
+    },
+    {
+      "journal_version": "20261128081531",
+      "canonical_version": "20261128081531",
+      "canonical_path": "supabase/migrations/20261128081531_v23_harden_complaint_issue_role_visibility.sql",
+      "kind": "archived_exact"
+    },
+    {
+      "journal_version": "20261128082107",
+      "canonical_version": "20261128082107",
+      "canonical_path": "supabase/migrations/20261128082107_v24_private_staff_login_boundary.sql",
+      "kind": "archived_exact"
+    },
+    {
+      "journal_version": "20261128082430",
+      "canonical_version": "20261128082430",
+      "canonical_path": "supabase/migrations/20261128082430_v25_mfa_and_evidence_access_boundary.sql",
+      "kind": "archived_exact"
+    },
+    {
+      "journal_version": "20261128082436",
+      "canonical_version": "20261128082436",
+      "canonical_path": "supabase/migrations/20261128082436_v25_admin_mfa_null_fail_closed.sql",
+      "kind": "archived_exact"
+    },
+    {
+      "journal_version": "20261128082526",
+      "canonical_version": "20261128082526",
+      "canonical_path": "supabase/migrations/20261128082526_v25_staff_login_alias_quota.sql",
+      "kind": "archived_exact"
+    },
+    {
+      "journal_version": "20261128111124",
+      "canonical_version": "20261128111124",
+      "canonical_path": "supabase/migrations/20261128111124_v26_restore_verified_closure_without_public_bypass.sql",
+      "kind": "archived_exact"
+    },
+    {
+      "journal_version": "20261128111604",
+      "canonical_version": "20261128111604",
+      "canonical_path": "supabase/migrations/20261128111604_v28_synchronize_deadline_and_ranking.sql",
+      "kind": "archived_exact"
+    },
+    {
+      "journal_version": "20261128130657",
+      "canonical_version": "20261128130657",
+      "canonical_path": "supabase/migrations/20261128130657_v29_1_canonicalize_legacy_workflow_side_effects.sql",
+      "kind": "archived_exact"
+    },
+    {
+      "journal_version": "20261128133148",
+      "canonical_version": "20261128133148",
+      "canonical_path": "supabase/migrations/20261128133148_v29_2_validate_intake_routing_metadata_at_database_boundary.sql",
+      "kind": "archived_exact"
+    },
+    {
+      "journal_version": "20261128145106",
+      "canonical_version": "20261128145106",
+      "canonical_path": "supabase/migrations/20261128145106_v30_4_fail_closed_guest_claim.sql",
+      "kind": "archived_exact"
+    },
+    {
+      "journal_version": "20261128145358",
+      "canonical_version": "20261128145358",
+      "canonical_path": "supabase/migrations/20261128145358_v30_4_persistent_guest_claim_quota.sql",
+      "kind": "archived_exact"
     }
   ]
 }
