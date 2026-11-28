@@ -1,0 +1,242 @@
+{
+  "status": "source recovery only; not executable canonical migration history",
+  "base_commit": "85fa209f8397a075a39c241c2530a79c1325c047",
+  "historical_source_commit": "bea68e05b310e8f59e5dd1e687ddfb5e94f05a8e",
+  "staging_recent": [
+    {
+      "version": "20261128071733",
+      "name": "v23_safe_additive_staging_foundation",
+      "md5": "5c6aff309a63bbe49b8388a886932461",
+      "git_blob_sha": "3aa85d9a851334a33d60da238d6b7e8c7f6e979e",
+      "path": "staging-sql/20261128071733_v23_safe_additive_staging_foundation.sql"
+    },
+    {
+      "version": "20261128072027",
+      "name": "v23_operational_bridge",
+      "md5": "5c812ca85262ef47ff3b9ea87f73f4aa",
+      "git_blob_sha": "a75efc071b9c0630d230e6ce09c2fcf0fce5e93a",
+      "path": "staging-sql/20261128072027_v23_operational_bridge.sql"
+    },
+    {
+      "version": "20261128072057",
+      "name": "v23_operational_guard_null_safety",
+      "md5": "48cc0e654969b20f5049f3b00738c260",
+      "git_blob_sha": "91fccac3caec6da91357dbaa0db25fa7be96cc9c",
+      "path": "staging-sql/20261128072057_v23_operational_guard_null_safety.sql"
+    },
+    {
+      "version": "20261128072256",
+      "name": "v23_verified_evidence_workflow",
+      "md5": "90615a4d3d80c1e60185a2d83ebafc3d",
+      "git_blob_sha": "132997ebd16adc8a683f9ced91d7d3ff7ec2cf8c",
+      "path": "staging-sql/20261128072256_v23_verified_evidence_workflow.sql"
+    },
+    {
+      "version": "20261128072601",
+      "name": "v23_atomic_citizen_intake",
+      "md5": "ef9b442b9b2a09450dc16215c6f81f21",
+      "git_blob_sha": "dc9a9f34f2017a7807e73c53b29f13b086e2d05b",
+      "path": "staging-sql/20261128072601_v23_atomic_citizen_intake.sql"
+    },
+    {
+      "version": "20261128072714",
+      "name": "v23_officer_onboarding_guards",
+      "md5": "5c544f44e9dc5c336562b182227cac8a",
+      "git_blob_sha": "7781c6190589a3f618f0ec304fa249d460f7bbf3",
+      "path": "staging-sql/20261128072714_v23_officer_onboarding_guards.sql"
+    },
+    {
+      "version": "20261128073114",
+      "name": "v23_mandatory_citizen_evidence",
+      "md5": "f3ad708908dfbfc198f83187800bcc69",
+      "git_blob_sha": "58ce38c5e9abc35c58a971dfad7959f322eec4a4",
+      "path": "staging-sql/20261128073114_v23_mandatory_citizen_evidence.sql"
+    },
+    {
+      "version": "20261128074200",
+      "name": "v23_0c_operational_view_and_status_compatibility",
+      "md5": "f900b79dae2ebb3f9c22747d59ac84f5",
+      "git_blob_sha": "cfff33de87fbaa8eda4c8f43e686b2dac90f5a0a",
+      "path": "staging-sql/20261128074200_v23_0c_operational_view_and_status_compatibility.sql"
+    },
+    {
+      "version": "20261128074544",
+      "name": "v23_0c2_linked_report_review_and_closure_guards",
+      "md5": "1119bb01fc6ffbc2aad22824f4f048b2",
+      "git_blob_sha": "f12234f8ee0603b4ef37c3b8060fee7a488350fb",
+      "path": "staging-sql/20261128074544_v23_0c2_linked_report_review_and_closure_guards.sql"
+    },
+    {
+      "version": "20261128081531",
+      "name": "v23_harden_complaint_issue_role_visibility",
+      "md5": "ec94d6d6a5ab3e00a806db753c96b94d",
+      "git_blob_sha": "14e08490fe46d841ceaad789f5821ea2ec45a1bb",
+      "path": "staging-sql/20261128081531_v23_harden_complaint_issue_role_visibility.sql"
+    },
+    {
+      "version": "20261128082107",
+      "name": "v24_private_staff_login_boundary",
+      "md5": "9587d1a4876ce13981420ed5bd43032d",
+      "git_blob_sha": "103f6105788edcf36be9e1e0142195dad3de6b54",
+      "path": "staging-sql/20261128082107_v24_private_staff_login_boundary.sql"
+    },
+    {
+      "version": "20261128082430",
+      "name": "v25_mfa_and_evidence_access_boundary",
+      "md5": "baa1ef902caac894e18659d0d8fde04f",
+      "git_blob_sha": "516b9b4c053d1c4c10eb732b31ce7cecd07b90c5",
+      "path": "staging-sql/20261128082430_v25_mfa_and_evidence_access_boundary.sql"
+    },
+    {
+      "version": "20261128082436",
+      "name": "v25_admin_mfa_null_fail_closed",
+      "md5": "cb18fd1a053b28de73f21dbc7d2918a8",
+      "git_blob_sha": "b67567eb3c8c8379c472711b2d47f463da284667",
+      "path": "staging-sql/20261128082436_v25_admin_mfa_null_fail_closed.sql"
+    },
+    {
+      "version": "20261128082526",
+      "name": "v25_staff_login_alias_quota",
+      "md5": "c6a94044a8e9e0f16447696eecb2771b",
+      "git_blob_sha": "429f20520d33e700b2e42e14f47057eb526ddb12",
+      "path": "staging-sql/20261128082526_v25_staff_login_alias_quota.sql"
+    },
+    {
+      "version": "20261128111124",
+      "name": "v26_restore_verified_closure_without_public_bypass",
+      "md5": "269b75aa3c06b9c9b676849e4ade2479",
+      "git_blob_sha": "3f5036b2ed6551a29d881c781754ef5ca25e5ab2",
+      "path": "staging-sql/20261128111124_v26_restore_verified_closure_without_public_bypass.sql"
+    },
+    {
+      "version": "20261128111604",
+      "name": "v28_synchronize_deadline_and_ranking",
+      "md5": "833099f2c27248be5479f97cf305a0f5",
+      "git_blob_sha": "e77521c370aa3b94d3298e125c0ab3f88032951d",
+      "path": "staging-sql/20261128111604_v28_synchronize_deadline_and_ranking.sql"
+    },
+    {
+      "version": "20261128130657",
+      "name": "v29_1_canonicalize_legacy_workflow_side_effects",
+      "md5": "c734131b44eacf5565173de4c68d3e97",
+      "git_blob_sha": "5b3198b6037e797e1cc4dcac56f2aa00cbf864ff",
+      "path": "staging-sql/20261128130657_v29_1_canonicalize_legacy_workflow_side_effects.sql"
+    },
+    {
+      "version": "20261128133148",
+      "name": "v29_2_validate_intake_routing_metadata_at_database_boundary",
+      "md5": "4145dd1ca3f7b5b52b933a2531382cc6",
+      "git_blob_sha": "dd72925d57167b7042376c39af15d5b501c7a2b8",
+      "path": "staging-sql/20261128133148_v29_2_validate_intake_routing_metadata_at_database_boundary.sql"
+    }
+  ],
+  "historical_candidates": [
+    {
+      "original_path": "supabase/migrations/20261121195517_v13_16_2_atomic_department_batch_acceptance.sql",
+      "git_blob_sha": "cff2c19637bf8f76fc3abec00070631ba76c48f2",
+      "path": "historical-source/20261121195517_v13_16_2_atomic_department_batch_acceptance.sql"
+    },
+    {
+      "original_path": "supabase/migrations/20261121202000_v13_16_2_reconcile_atomic_acceptance_guards.sql",
+      "git_blob_sha": "cfb2578db30c3f5c0a91aee988368086a6bf4936",
+      "path": "historical-source/20261121202000_v13_16_2_reconcile_atomic_acceptance_guards.sql"
+    },
+    {
+      "original_path": "supabase/migrations/20261123000000_case_operations_desk_v5.sql",
+      "git_blob_sha": "b3c248acf55b0e654ffe9445eac90dcae6165a82",
+      "path": "historical-source/20261123000000_case_operations_desk_v5.sql"
+    },
+    {
+      "original_path": "supabase/migrations/20261124000000_guest_numeric_tracking_v6.sql",
+      "git_blob_sha": "b009adab7e3afd95b1bd08f89069a393973ce0cf",
+      "path": "historical-source/20261124000000_guest_numeric_tracking_v6.sql"
+    },
+    {
+      "original_path": "supabase/migrations/20261125000000_multi_department_schema.sql",
+      "git_blob_sha": "bbe53a7bf5e0ce6b16e7c99a459fe11bf4e45035",
+      "path": "historical-source/20261125000000_multi_department_schema.sql"
+    },
+    {
+      "original_path": "supabase/migrations/20261126000000_close_privileged_intake_and_repair_privacy.sql",
+      "git_blob_sha": "cd64e1443cf9f48cb4852979499d019e08a790f5",
+      "path": "historical-source/20261126000000_close_privileged_intake_and_repair_privacy.sql"
+    },
+    {
+      "original_path": "supabase/migrations/20261126000001_shared_ai_classification_reviews.sql",
+      "git_blob_sha": "0f284fdb9370f379452a9baabce6815fd24685a5",
+      "path": "historical-source/20261126000001_shared_ai_classification_reviews.sql"
+    },
+    {
+      "original_path": "supabase/migrations/20261127000000_harden_staff_access_rpc_permissions.sql",
+      "git_blob_sha": "c663ec3f852252fdc3f482ab84a7148021a69470",
+      "path": "historical-source/20261127000000_harden_staff_access_rpc_permissions.sql"
+    },
+    {
+      "original_path": "supabase/migrations/20261127000001_close_public_complaint_rpc_access.sql",
+      "git_blob_sha": "44ed98d831a6ba855ab5f51db31bd65d46e629ae",
+      "path": "historical-source/20261127000001_close_public_complaint_rpc_access.sql"
+    },
+    {
+      "original_path": "supabase/migrations/20261128000000_v13_10_case_rpc_hardening.sql",
+      "git_blob_sha": "5f358c1c2c3e00753833487a0e6d61424b96938d",
+      "path": "historical-source/20261128000000_v13_10_case_rpc_hardening.sql"
+    },
+    {
+      "original_path": "supabase/migrations/20261129000000_v13_10_reconcile_reassignment_consistency.sql",
+      "git_blob_sha": "c52a519004e00ed7a548c59f89fd17bed4b933ad",
+      "path": "historical-source/20261129000000_v13_10_reconcile_reassignment_consistency.sql"
+    },
+    {
+      "original_path": "supabase/migrations/20261130000000_v13_11_persistent_intake_quotas.sql",
+      "git_blob_sha": "c926fc87e2436fee74d98398a258556f1b1525e6",
+      "path": "historical-source/20261130000000_v13_11_persistent_intake_quotas.sql"
+    },
+    {
+      "original_path": "supabase/migrations/20261201000000_v13_13_hide_guest_claim_credentials.sql",
+      "git_blob_sha": "905abb0aae12ab9b59a49feb00e06e1b63861dec",
+      "path": "historical-source/20261201000000_v13_13_hide_guest_claim_credentials.sql"
+    },
+    {
+      "original_path": "supabase/migrations/20261202000000_v13_17_private_issue_evidence_and_public_map.sql",
+      "git_blob_sha": "367e9cf31b38bfa85ea25057f75cc421c91632c9",
+      "path": "historical-source/20261202000000_v13_17_private_issue_evidence_and_public_map.sql"
+    },
+    {
+      "original_path": "supabase/migrations/20261203000000_v13_18_verified_department_work_orders.sql",
+      "git_blob_sha": "7a332f3e453b964e32763ebfa07f19d46c8fd4d4",
+      "path": "historical-source/20261203000000_v13_18_verified_department_work_orders.sql"
+    },
+    {
+      "original_path": "supabase/migrations/20261204000000_v13_18_monotonic_evidence_timestamps.sql",
+      "git_blob_sha": "be8ac3ed1a327d0c3f5716a7d7d1bfed0c0a91b2",
+      "path": "historical-source/20261204000000_v13_18_monotonic_evidence_timestamps.sql"
+    },
+    {
+      "original_path": "supabase/migrations/20261205000000_v14_sindh_geo_and_dual_work_proof.sql",
+      "git_blob_sha": "e9f219067914abfc843c4a70478be0f7eda74db1",
+      "path": "historical-source/20261205000000_v14_sindh_geo_and_dual_work_proof.sql"
+    },
+    {
+      "original_path": "supabase/migrations/20261206000000_v16_incident_assignment_and_staff.sql",
+      "git_blob_sha": "7ca8814902bf53847b71c701c37bdb07ade0f36a",
+      "path": "historical-source/20261206000000_v16_incident_assignment_and_staff.sql"
+    },
+    {
+      "original_path": "supabase/migrations/20261207000000_v19_unified_hod_officer_portals.sql",
+      "git_blob_sha": "145151c7cb699702a6c3947ab4662b1105f9628a",
+      "path": "historical-source/20261207000000_v19_unified_hod_officer_portals.sql"
+    },
+    {
+      "original_path": "supabase/migrations/20261208000000_v23_0b_database_reconciliation.sql",
+      "git_blob_sha": "318da2fad2bc44b3a275f8cba8eda0cb8244bce6",
+      "path": "historical-source/20261208000000_v23_0b_database_reconciliation.sql"
+    }
+  ],
+  "open_gates": [
+    "35 earlier staging records (33 contain SQL, 2 contain metadata only) not represented by exact staging export in this checkpoint",
+    "two earlier statements contain email-like strings; review privately before publication",
+    "V14/V16 metadata-only entries have historical source candidates but exact execution parity unproven",
+    "reconcile timestamp ordering and dependencies on disposable local Supabase; compare schema/RLS/RPC ACLs/storage; never reset linked staging or production",
+    "existing canonical migration directory deliberately unchanged"
+  ]
+}
