@@ -39,15 +39,27 @@ function createMockDatabase(user = { id: 'test-user', role: 'citizen' }) {
         maybeSingle: async () => ({ data: { role: user.role } }),
       };
     },
+    storage: {
+      from() {
+        return {
+          upload: async () => ({ data: { path: 'intake/mock.jpg' }, error: null }),
+          remove: async () => ({ data: [], error: null }),
+        };
+      },
+    },
     rpc: async (fn, args) => {
       writes.push({ fn, args });
+      if (fn === 'reserve_complaint_intake_quota') return { data: true, error: null };
+      const input = args.p_input || {};
       return {
         data: {
           complaint_id: 'cmp-http-test-1',
           reference_number: 'KHI-2026-HTTP01',
-          status: args.p_needs_review ? 'under_review' : 'assigned',
-          assigned_department_id: args.p_predicted_department_id,
-          assigned_department_ids: args.p_predicted_department_id ? [args.p_predicted_department_id] : [],
+          status: input.p_needs_review ? 'under_review' : 'assigned',
+          assigned_department_id: input.p_predicted_department_id,
+          assigned_department_ids: input.p_predicted_department_id ? [input.p_predicted_department_id] : [],
+          incident_location_saved: true,
+          photo_attached: true,
         },
         error: null,
       };
@@ -102,7 +114,18 @@ const draftBase = {
   citizenName: 'Fahad',
   citizenPhone: '03001234567',
   residentialAddress: 'House 12, Block 7',
+  incidentLatitude: 24.8607,
+  incidentLongitude: 67.0011,
 };
+
+const validJpegBytes = new Uint8Array([255, 216, 255, 224, 0, 16, 74, 70, 73, 70, 0, 1, 1, 0, 0, 1, 0, 1, 0, 0, 255, 217]);
+
+function createComplaintFormData(payload, photoBytes = validJpegBytes) {
+  const form = new FormData();
+  form.set('payload', JSON.stringify(payload));
+  form.set('photo', new Blob([photoBytes], { type: 'image/jpeg' }), 'photo.jpg');
+  return form;
+}
 
 test('Local HTTP Server: Fahad complaint routes to SSGC with 200 OK over real HTTP', async () => {
   const db = createMockDatabase();
@@ -111,10 +134,9 @@ test('Local HTTP Server: Fahad complaint routes to SSGC with 200 OK over real HT
   const response = await fetch(`${baseUrl}/submit`, {
     method: 'POST',
     headers: {
-      'Content-Type': 'application/json',
       Authorization: 'Bearer valid-citizen-token',
     },
-    body: JSON.stringify({ ...draftBase, description: fahadText }),
+    body: createComplaintFormData({ ...draftBase, description: fahadText }),
   });
 
   assert.equal(response.status, 200);
@@ -122,9 +144,10 @@ test('Local HTTP Server: Fahad complaint routes to SSGC with 200 OK over real HT
   assert.equal(data.reference_number, 'KHI-2026-HTTP01');
   assert.deepEqual(data.prediction.departments, ['ssgc']);
   assert.equal(data.prediction.needsReview, false);
-  assert.equal(db.writes.length, 1);
-  assert.equal(db.writes[0].args.p_predicted_department_id, 'ssgc');
-  assert.equal(db.writes[0].args.p_needs_review, false);
+  const intakeCall = db.writes.find((w) => w.fn === 'v23_submit_citizen_with_evidence');
+  assert.ok(intakeCall);
+  assert.equal(intakeCall.args.p_input.p_predicted_department_id, 'ssgc');
+  assert.equal(intakeCall.args.p_input.p_needs_review, false);
 });
 
 test('Local HTTP Server: Clarification answer processed over real HTTP', async () => {
@@ -139,10 +162,9 @@ test('Local HTTP Server: Clarification answer processed over real HTTP', async (
   const response = await fetch(`${baseUrl}/submit`, {
     method: 'POST',
     headers: {
-      'Content-Type': 'application/json',
       Authorization: 'Bearer valid-citizen-token',
     },
-    body: JSON.stringify({
+    body: createComplaintFormData({
       ...draftBase,
       description: ambiguousText,
       clarificationAnswer,
@@ -153,8 +175,10 @@ test('Local HTTP Server: Clarification answer processed over real HTTP', async (
   const data = await response.json();
   assert.deepEqual(data.prediction.departments, ['ssgc']);
   assert.equal(data.prediction.needsReview, false);
-  assert.equal(db.writes[0].args.p_predicted_department_id, 'ssgc');
-  assert.equal(db.writes[0].args.p_needs_review, false);
+  const intakeCall = db.writes.find((w) => w.fn === 'v23_submit_citizen_with_evidence');
+  assert.ok(intakeCall);
+  assert.equal(intakeCall.args.p_input.p_predicted_department_id, 'ssgc');
+  assert.equal(intakeCall.args.p_input.p_needs_review, false);
 });
 
 test('Local HTTP Server: Ambiguous submission without clarification answer routes to review over real HTTP', async () => {
@@ -164,10 +188,9 @@ test('Local HTTP Server: Ambiguous submission without clarification answer route
   const response = await fetch(`${baseUrl}/submit`, {
     method: 'POST',
     headers: {
-      'Content-Type': 'application/json',
       Authorization: 'Bearer valid-citizen-token',
     },
-    body: JSON.stringify({
+    body: createComplaintFormData({
       ...draftBase,
       description: ambiguousText,
     }),
@@ -177,7 +200,9 @@ test('Local HTTP Server: Ambiguous submission without clarification answer route
   const data = await response.json();
   assert.equal(data.prediction.needsReview, true);
   assert.equal(data.prediction.reviewReason, 'UNRESOLVED_AMBIGUITY');
-  assert.equal(db.writes[0].args.p_needs_review, true);
+  const intakeCall = db.writes.find((w) => w.fn === 'v23_submit_citizen_with_evidence');
+  assert.ok(intakeCall);
+  assert.equal(intakeCall.args.p_input.p_needs_review, true);
 });
 
 test('Local HTTP Server: Complaints over 200 words return 400 Bad Request over real HTTP', async () => {
@@ -185,10 +210,9 @@ test('Local HTTP Server: Complaints over 200 words return 400 Bad Request over r
   const response = await fetch(`${baseUrl}/submit`, {
     method: 'POST',
     headers: {
-      'Content-Type': 'application/json',
       Authorization: 'Bearer valid-citizen-token',
     },
-    body: JSON.stringify({ ...draftBase, description: words201 }),
+    body: createComplaintFormData({ ...draftBase, description: words201 }),
   });
 
   assert.equal(response.status, 400);
@@ -200,10 +224,9 @@ test('Local HTTP Server: Expired session returns 401 Unauthorized over real HTTP
   const response = await fetch(`${baseUrl}/submit`, {
     method: 'POST',
     headers: {
-      'Content-Type': 'application/json',
       Authorization: 'Bearer expired',
     },
-    body: JSON.stringify({ ...draftBase, description: 'gas band hai' }),
+    body: createComplaintFormData({ ...draftBase, description: 'gas band hai' }),
   });
 
   assert.equal(response.status, 401);
