@@ -9,3 +9,5 @@ This directory is a source archive, not an executable migration directory. The r
 - New canonical filenames preserve staging versions except V14/V16, which are placed immediately before V23. Full schema/body comparison and linked-history alignment are still separate tasks.
 
 Run the two inventory verifiers from the repository root. Never replay archives or reset/push/repair a linked database. No production database changes or spending.
+
+Follow-up: journal and canonical inventory now contain 58 records, 56 exact SQL sources and two historical candidates, including the staged work-order authorization correction. The initial 57-file canonical replay passed in Actions run 46158943851. The expanded CI replay must verify all 58 and the additional database QA.

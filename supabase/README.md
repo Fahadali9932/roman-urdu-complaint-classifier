@@ -9,3 +9,7 @@ The staging journal supplied 55 exact SQL statements. Two metadata-only records 
 **This chain is for a fresh unlinked database only until linked-history alignment is separately reviewed.** Never run linked reset, push, or migration repair against staging or production. Existing staging already has the recorded changes; replaying them would risk duplicate mutations. No remote history was changed. A fresh replay of the actual canonical paths (not just the archived sources) is required by the dedicated CI workflow. This catalog comparison is not full schema/constraint/function-body parity or real-world authenticated browser QA.
 
 From the repository root, run `node scripts/verify-migration-recovery.mjs` and `node scripts/verify-canonical-migrations.mjs` to check source provenance. For a clean replay, use the disposable GitHub Actions job or initialize an unlinked temporary Supabase workspace and run `node scripts/prepare-recovery-bootstrap.mjs <temporary-directory>`. Do not point the helper at the repository or a linked project. No deployment, paid resources, or classifier promotion are authorized by this checkpoint.
+
+## Work-order scope security follow-up
+
+Migration `20261128151713` is appended to the verified 57-file sequence, giving 58 canonical files. It was applied to staging and passed 15/15 rollback-only assertions. See `docs/security/V30_4_WORK_ORDER_SCOPE.md`. CI replays the 58 files and runs the work-order and synthetic four-role lifecycle assertions.

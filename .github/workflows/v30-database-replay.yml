@@ -9,6 +9,8 @@ on:
       - 'supabase/migrations/**'
       - 'scripts/compare-recovery-catalog.mjs'
       - 'supabase/tests/v30_4_guest_claim_security.sql'
+      - 'supabase/tests/v30_4_work_order_scope.sql'
+      - 'supabase/tests/v30_synthetic_four_role_lifecycle.sql'
       - '.github/workflows/v30-database-replay.yml'
 permissions:
   contents: read
@@ -58,6 +60,12 @@ jobs:
       - name: Run rollback-only guest claim security assertions
         if: success()
         run: psql 'postgresql://postgres:postgres@127.0.0.1:54322/postgres' -v ON_ERROR_STOP=1 -f supabase/tests/v30_4_guest_claim_security.sql
+      - name: Run work-order assignment scope assertions
+        if: success()
+        run: psql 'postgresql://postgres:postgres@127.0.0.1:54322/postgres' -v ON_ERROR_STOP=1 -f supabase/tests/v30_4_work_order_scope.sql
+      - name: Run synthetic four-role lifecycle assertions
+        if: success()
+        run: psql 'postgresql://postgres:postgres@127.0.0.1:54322/postgres' -v ON_ERROR_STOP=1 -f supabase/tests/v30_synthetic_four_role_lifecycle.sql
       - name: Stop disposable database
         if: always() && env.RECOVERY_WORKSPACE != ''
         run: cd "$RECOVERY_WORKSPACE" && supabase stop --no-backup
