@@ -2,6 +2,8 @@
 import { promises as fs } from 'node:fs';
 import path from 'node:path';
 import { pathToFileURL } from 'node:url';
+import { loadEnv } from 'vite';
+import { staticSecurityHeaderLines } from './security-headers.ts';
 import { getPortalMetadata, normalizeCitizenOrigin, PUBLIC_CITIZEN_PATHS } from '../src/services/portalMetadata.ts';
 
 const escape = value => String(value).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;').replace(/'/g,'&#39;');
@@ -13,12 +15,12 @@ const safeOrigin = value => {
   return origin;
 };
 
-export function publicHostingPlan(shell, value) {
+export function publicHostingPlan(shell, value, backendUrl = '') {
   const origin=safeOrigin(value);
   if (!/<meta\s+name="robots"\s+content="noindex,nofollow,noarchive"\s*\/?\s*>/i.test(shell)) throw new Error('Expected the default noindex build shell.');
   if (!/<title>[^<]*<\/title>/i.test(shell) || !/<\/head>/i.test(shell) || !/<\/body>/i.test(shell)) throw new Error('Invalid build HTML.');
   const files={};
-  const headerRules=['/*','  X-Robots-Tag: noindex, nofollow, noarchive','  X-Content-Type-Options: nosniff','  X-Frame-Options: DENY','  Referrer-Policy: strict-origin-when-cross-origin','  Permissions-Policy: camera=(self), geolocation=(self), microphone=()'];
+  const headerRules=['/*','  X-Robots-Tag: noindex, nofollow, noarchive', ...staticSecurityHeaderLines(backendUrl)];
   for (const route of PUBLIC_CITIZEN_PATHS) {
     const m=getPortalMetadata(route,origin);
     if (!m.isPublic || !m.canonicalUrl || m.robots===privateRobots) throw new Error('Invalid public metadata route.');
@@ -53,7 +55,9 @@ async function main() {
   if (normalizeCitizenOrigin(process.env.VITE_PUBLIC_CITIZEN_ORIGIN)!==validated) throw new Error('Build must use the same VITE_PUBLIC_CITIZEN_ORIGIN. Rebuild explicitly before preparing.');
   const dist=path.resolve('dist'), target=path.resolve('dist-public-candidate');
   const shell=await fs.readFile(path.join(dist,'index.html'),'utf8');
-  const plan=publicHostingPlan(shell,validated);
+  const backendUrl = loadEnv('production', process.cwd(), 'VITE_SUPABASE_URL').VITE_SUPABASE_URL;
+  if (!backendUrl) throw new Error('VITE_SUPABASE_URL is required for hosting security headers.');
+  const plan=publicHostingPlan(shell,validated,backendUrl);
   try {
     await fs.stat(target);
     throw new Error('Destination ' + target + ' already exists. Remove it before preparing.');
