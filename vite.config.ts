@@ -1,5 +1,6 @@
 /// <reference types="vitest/config" />
-import { defineConfig } from 'vite'
+import { defineConfig, loadEnv } from 'vite'
+import { buildSecurityHeaders } from './scripts/security-headers.ts'
 import react from '@vitejs/plugin-react'
 import tailwindcss from '@tailwindcss/vite'
 import fs from 'node:fs'
@@ -94,7 +95,16 @@ function aiTelemetryBridgePlugin() {
 }
 
 // https://vite.dev/config/
-export default defineConfig({
+export default defineConfig(({ mode }) => ({
+  // Preview serves built assets, not the development telemetry middleware.
+  // Explicit host allowlist permits the isolated Docker-based audit.
+  preview: {
+    allowedHosts: ['host.docker.internal'],
+    headers: {
+      ...buildSecurityHeaders(loadEnv(mode, process.cwd(), 'VITE_SUPABASE_URL').VITE_SUPABASE_URL, true),
+      'X-Robots-Tag': 'noindex, nofollow, noarchive',
+    },
+  },
   plugins: [
     react(),
     tailwindcss(),
@@ -105,4 +115,4 @@ export default defineConfig({
     environment: 'jsdom',
     setupFiles: './src/test/setup.ts',
   },
-})
+}))
