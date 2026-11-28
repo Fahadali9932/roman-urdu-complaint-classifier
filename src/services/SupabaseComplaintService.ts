@@ -179,10 +179,12 @@ export class SupabaseComplaintService implements IComplaintService {
   async submitComplaint(input: ComplaintSubmissionInput): Promise<SubmissionResult> {
     if (!isSupabaseConfigured() || !supabase) return fallback.submitComplaint(input);
 
-    // If explicit coordinates are provided, validate them against Sindh boundaries.
-    // If omitted (e.g. from simpler forms or unit tests), default safely to central Karachi coordinates.
-    const lat = input.incidentLatitude ?? 24.8607;
-    const lon = input.incidentLongitude ?? 67.0011;
+    // Never fabricate the location of a citizen's incident.
+    const lat = input.incidentLatitude;
+    const lon = input.incidentLongitude;
+    if (typeof lat !== 'number' || typeof lon !== 'number') {
+      throw new ComplaintSubmissionError('Select the actual incident location before submitting.', 'LOCATION_REQUIRED');
+    }
 
     const geoCheck = verifySindhLocation(lat, lon);
     if (!geoCheck.eligible) {
@@ -206,13 +208,15 @@ export class SupabaseComplaintService implements IComplaintService {
       clarificationAnswer: input.clarificationAnswer,
     };
 
-    // Staging Edge Function expects multipart/form-data with 'payload' and 'photo'
-    const defaultJpeg = new Uint8Array([0xFF, 0xD8, 0xFF, 0xE0, 0x00, 0x10, 0x4A, 0x46, 0x49, 0x46, 0x00, 0x01, 0x01, 0x01, 0x00, 0x48, 0x00, 0x48, 0x00, 0x00, 0xFF, 0xD9]);
-    const photoBlob = input.photo ?? new Blob([defaultJpeg], { type: 'image/jpeg' });
+    const photo = input.photo;
+    if (!(photo instanceof Blob) || photo.size === 0 || photo.size > 1024 * 1024 ||
+        !['image/jpeg', 'image/png', 'image/webp'].includes(photo.type)) {
+      throw new ComplaintSubmissionError('Attach an actual incident photograph (JPEG, PNG or WebP, up to 1 MB).', 'VALIDATION_FAILED');
+    }
+    const extension = photo.type === 'image/png' ? 'png' : photo.type === 'image/webp' ? 'webp' : 'jpg';
     const formData = new FormData();
     formData.append('payload', JSON.stringify(payload));
-    formData.append('photo', photoBlob, 'photo.jpg');
-    Object.assign(formData, payload);
+    formData.append('photo', photo, 'incident.' + extension);
 
     const { data, error } = await supabase.functions.invoke('submit-classified-complaint', {
       body: formData,
