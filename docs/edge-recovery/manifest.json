@@ -1,0 +1,72 @@
+{
+  "status": "source recovery, no Edge Function deployment",
+  "records": [
+    {
+      "slug": "staff-credential-exchange",
+      "version": 1,
+      "verify_jwt": false,
+      "git_blob_sha": "da5715c998dcc1efec906ae0ae8c0e88d64f5762",
+      "chars": 3318,
+      "exact_deployed_entry_source": true,
+      "repo_path": "supabase/functions/staff-credential-exchange/index.ts",
+      "notes": "Restored missing entrypoint. Deployment and behavioral audit pending."
+    },
+    {
+      "slug": "upload-complaint-photo",
+      "version": 1,
+      "verify_jwt": false,
+      "git_blob_sha": "94549c9ac70546a927c81765298224efe5d8c6d9",
+      "chars": 5523,
+      "exact_deployed_entry_source": true,
+      "repo_path": "supabase/functions/upload-complaint-photo/index.ts",
+      "notes": "Restored missing entrypoint. Deployment and behavioral audit pending."
+    },
+    {
+      "slug": "upload-department-work-proof",
+      "version": 3,
+      "verify_jwt": true,
+      "git_blob_sha": "8412778bd5488ef504b7953c8563033f6b378109",
+      "chars": 9412,
+      "exact_deployed_entry_source": true,
+      "repo_path": "supabase/functions/upload-department-work-proof/index.ts",
+      "notes": "Restored missing entrypoint. Deployment and behavioral audit pending."
+    },
+    {
+      "slug": "manage-department-officers",
+      "version": 4,
+      "verify_jwt": true,
+      "git_blob_sha": "97a18992c6e7fcde72de587965d8351252f9f2cf",
+      "chars": 20682,
+      "exact_deployed_entry_source": false,
+      "repo_path": "supabase/functions/manage-department-officers/index.ts",
+      "notes": "One unverified email-like fallback literal replaced with a reserved example.invalid address; do not call this exact deployed source."
+    },
+    {
+      "slug": "provision-department-staff",
+      "version": 1,
+      "verify_jwt": true,
+      "git_blob_sha": "5a105afc62e32bdbdde622b2bd023c396c4dbf78",
+      "chars": 5092,
+      "exact_deployed_entry_source": true,
+      "repo_path": "docs/edge-recovery/staging-source/provision-department-staff/index.ts",
+      "notes": "Preserved staging entrypoint separately; existing repository implementation not overwritten."
+    },
+    {
+      "slug": "submit-classified-complaint",
+      "version": 4,
+      "verify_jwt": false,
+      "git_blob_sha": "a815d8b31e50cb296571d4b34dbabbd087d095ea",
+      "chars": 19805,
+      "exact_deployed_entry_source": true,
+      "repo_path": "docs/edge-recovery/staging-source/submit-classified-complaint/index.ts",
+      "notes": "Preserved staging entrypoint separately; existing repository implementation not overwritten."
+    }
+  ],
+  "shared_geo_dependencies_match": true,
+  "open_gates": [
+    "Staging intake v4 lacks repository V30.1 review guard; do not redeploy until frozen model and runtime dependency provenance are verified and classifier safety policy is approved",
+    "The repository intake engine and deployed runtime engine differ; the repository's large model file could not be compared completely via connector",
+    "Validate recovered Deno functions, JWT configuration, actual auth/evidence HTTP behavior, email provider free-tier constraints, and remove or quarantine evaluation endpoints before release",
+    "No live secrets, real identities, or model artifacts copied into archive"
+  ]
+}
