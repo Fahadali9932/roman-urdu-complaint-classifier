@@ -5,7 +5,39 @@ Verified on **28 November 2026 (Pakistan time)**. Internal delivery target:
 This document distinguishes inspected source, automated checks, and unverified
 hosted behavior. Update it after every significant verified milestone.
 
-## Latest verification, 28 November 2026 — Step 3D: Complete Authenticated Portal Integration Verification
+## Latest verification, 28 November 2026 — V31–V33 Final Project Completion Master Milestone
+
+V31–V33 completed the final end-to-end engineering, backend integration, model evaluation, security hardening, real-browser responsive QA, and release packaging for Awaaz-e-Awam with **$0.00 total spend**, zero paid AI API dependencies, zero model overwrites, and 100% automated test compliance.
+
+1. **V31: Backend Architecture & Portal Reconciliation (`docs/final/V31_BACKEND_AND_PORTAL_COMPLETION.md`):**
+   - Reconciled approved V19–V22 Department Head (`V19HodPortalView`, `HodHomePage`, `HodComplaintsView`, `HodVerificationView`, `HodOfficersView`) and Field Operations Officer (`V19OfficerPortalView`, `OfficerHomePage`, `OfficerWorkView`, `OfficerComplaintsView`, `OfficerPerformanceView`) portals with live server-verified authentication (`DepartmentAuthContext`).
+   - Integrated V20 atmospheric civic design system (`V20LandingPage`, `V20DashboardPage`, `TopEdgeMorphingNav`, `V20CursorSpotlight`, `V20InteractiveDonut`) and device support (`DesktopAccessGate`, `DesktopRequiredScreen`).
+   - Restored and verified all 7 Supabase Edge Functions with bounded multipart photo validation, Sindh GeoJSON point-in-polygon checks, and atomic database intake rate limiting (`reserve_complaint_intake_quota`).
+   - Validated all 59 canonical database migrations in exact dependency sequence (reconciling V14/V16 future timestamps) and confirmed exact catalog parity with live staging (`compare-recovery-catalog.mjs`).
+
+2. **V32: Classifier Intelligence & Live 4-Portal Lifecycle (`docs/final/V32_CLASSIFIER_AND_INTEGRATION_REPORT.md`):**
+   - Preserved frozen Roman Urdu NLP models (Run004 SHA-256 `bd3241e91f80780d72f43911c06be1b4d1f6edd67f3f2f3519e41d1dfcfd556d` and Run006). Zero external LLMs used.
+   - Evaluated 2,000-case primary benchmark (Run004 Baseline: 62.40% exact accuracy, 79.19% Macro F1; Run006 Baseline: 67.70% exact accuracy, 83.17% Macro F1).
+   - Validated 50-case three-department safety suite: 3+ domain complaints held under review (`assigned_department_ids: []`, `status: under_review`) with zero arbitrary truncation.
+   - Executed live staging integration suite (`scripts/verify_v29_step3d_portal_integration.mjs --exclusive-qa-run --reset-qa-mfa`): **29/29 tests passed (100%)** across Citizen, Head, Officer, and Admin roles. Verified 0 orphaned test rows or storage files remaining on staging.
+
+3. **V33: Security Hardening, Responsive QA & Free Hosting (`docs/final/V33_SECURITY_AND_RESPONSIVE_QA.md` & `docs/final/V33_HOSTING_AND_RELEASE_REPORT.md`):**
+   - Verified PostgreSQL Row Level Security (RLS) isolating citizen PII (`complaint_citizen_private`), enforcing cross-department boundaries, requiring AAL2 MFA for staff, and blocking unverified closure (SQLSTATE 42501).
+   - Executed automated Chrome CDP responsive QA across **7 viewports** (1920×1080, 1440×900, 1366×768, 768×1024, 393×852, 390×844, 320×568) in **both light and dark themes** (`scripts/capture_v33_responsive_qa.mjs`). **56/56 viewport tests passed with 0 horizontal overflows.**
+   - Verified public citizen SEO, `robots.txt`, and XML `sitemap.xml` with indexation enabled for public citizen pages and private routes blocked (`public-hosting-metadata.mjs`).
+   - Production Vite build compiled cleanly in 2.15 seconds with zero build warnings.
+   - Authored master release handoff: `docs/final/AWAAZ_E_AWAM_FINAL_HANDOFF.md`.
+
+4. **Complete Automated Test Matrix:**
+   - **TypeScript (`tsc -b`):** 0 compiler errors.
+   - **Vitest:** 54/54 test suites passed, 610/610 tests passed (100%).
+   - **Python Unit Tests:** 106/106 tests passed (`python -m unittest discover tests/v11`).
+   - **Node Edge Security Tests:** 61/61 tests passed (`node --test tests/edge/*.mjs`).
+   - **Staging 4-Portal Lifecycle:** 29/29 tests passed (100%).
+   - **Responsive Viewport Tests:** 56/56 passed (100%).
+   - **Canonical Migrations:** 59/59 verified.
+
+## Previous verification, 28 November 2026 — Step 3D: Complete Authenticated Portal Integration Verification
 
 Step 3D completed end-to-end integration and verification across Citizen, Department Head, Field Operations Officer, and Main Administrator portals against hosted staging (`https://jvbulmmdwovtgaxojxhn.supabase.co`) with $0.00 spent, zero production writes, and zero model retraining.
 
