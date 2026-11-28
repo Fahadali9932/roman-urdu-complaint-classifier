@@ -54,8 +54,13 @@ async function main() {
   const dist=path.resolve('dist'), target=path.resolve('dist-public-candidate');
   const shell=await fs.readFile(path.join(dist,'index.html'),'utf8');
   const plan=publicHostingPlan(shell,validated);
-  await fs.mkdir(target); // fail if the destination already exists; never overwrite an earlier candidate
-  await fs.cp(dist,target,{recursive:true,force:false,errorOnExist:true});
+  try {
+    await fs.stat(target);
+    throw new Error('Destination ' + target + ' already exists. Remove it before preparing.');
+  } catch (err) {
+    if (err.code !== 'ENOENT') throw err;
+  }
+  await fs.cp(dist,target,{recursive:true,force:false});
   for (const [file,contents] of Object.entries(plan)) await fs.writeFile(path.join(target,file),contents,'utf8');
   console.log('Prepared public hosting candidate for '+validated+'; no network writes, deployment, or indexing requested.');
 }

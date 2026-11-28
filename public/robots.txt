@@ -1,10 +1,19 @@
 User-agent: *
 Allow: /
+Allow: /about
+Allow: /contact
+Allow: /privacy-policy
+Allow: /terms-of-use
+Disallow: /admin/
 Disallow: /admin
+Disallow: /department/
 Disallow: /department
+Disallow: /dashboard/
 Disallow: /dashboard
 Disallow: /login
 Disallow: /register
 Disallow: /reset-password
 Disallow: /submit
 Disallow: /track
+
+Sitemap: https://awaaz-e-awam.pages.dev/sitemap.xml

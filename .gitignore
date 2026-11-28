@@ -6,6 +6,7 @@ node_modules/
 # Production build outputs
 dist/
 dist-ssr/
+dist-public-candidate/
 build/
 *.local
 
@@ -56,6 +57,7 @@ __pycache__/
 *.tsbuildinfo
 .vite/
 screenshots/
+!docs/v36_qa/screenshots/
 .credentials/
 credentials/
 supabase/.temp/
@@ -67,5 +69,6 @@ chrome_*
 data/v11/curriculum_runs/
 data/v11/stress_test/
 data/v11/eval_v11_4_8/*.jsonl
+data/v11/curated/
 scratch/
 *.joblib
