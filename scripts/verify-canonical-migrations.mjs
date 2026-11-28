@@ -6,7 +6,7 @@ import { fileURLToPath } from 'node:url';
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const manifest=JSON.parse(fs.readFileSync(path.join(root,'docs/database-recovery/manifest.json'),'utf8'));
 const records=manifest.staging_inventory;
-if(records.length!==57)throw new Error('Expected 57 recovery records');
+if(records.length!==58)throw new Error('Expected 58 recovery records');
 const expected=records.map(x=>path.basename(x.canonical_path)).sort();
 const actual=fs.readdirSync(path.join(root,'supabase/migrations')).filter(x=>x.endsWith('.sql')).sort();
 if(JSON.stringify(actual)!==JSON.stringify(expected))throw new Error('Canonical migration filenames do not match manifest');
@@ -20,4 +20,4 @@ for(const r of records){
 const sorted=records.slice().sort((a,b)=>a.canonical_version.localeCompare(b.canonical_version));
 const v23=sorted.findIndex(x=>x.version==='20261128071733');
 if(sorted[v23-2]?.version!=='20261205000000'||sorted[v23-1]?.version!=='20261206000000')throw new Error('V14/V16 dependency order changed');
-console.log('Verified all 57 canonical migration files, content hashes, and V14/V16 dependency order.');
+console.log('Verified all 58 canonical migration files, content hashes, and V14/V16 dependency order.');

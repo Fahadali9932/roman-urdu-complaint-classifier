@@ -1,5 +1,5 @@
 {
-  "status": "clean replay verified; canonical fresh-bootstrap chain on isolated branch; linked migration history alignment pending",
+  "status": "57-file clean canonical replay passed; 58th staged security correction added; final replay and linked-history alignment pending",
   "base_commit": "85fa209f8397a075a39c241c2530a79c1325c047",
   "historical_source_commit": "bea68e05b310e8f59e5dd1e687ddfb5e94f05a8e",
   "staging_recent": [
@@ -845,6 +845,17 @@
       "canonical_path": "supabase/migrations/20261128145358_v30_4_persistent_guest_claim_quota.sql"
     },
     {
+      "version": "20261128151713",
+      "name": "v30_4_fail_closed_work_order_scope",
+      "md5": "45ccba084046a4f2f206d81f2d5c05d2",
+      "chars": 18837,
+      "git_blob_sha": "4b89263d9a835a3c9d14dfad90943425e82fd3bf",
+      "repo_path": "docs/database-recovery/staging-sql/20261128151713_v30_4_fail_closed_work_order_scope.sql",
+      "kind": "archived_exact",
+      "canonical_version": "20261128151713",
+      "canonical_path": "supabase/migrations/20261128151713_v30_4_fail_closed_work_order_scope.sql"
+    },
+    {
       "version": "20261205000000",
       "name": "v14_sindh_geo_and_dual_work_proof",
       "md5": null,
@@ -1208,6 +1219,12 @@
       "journal_version": "20261128145358",
       "canonical_version": "20261128145358",
       "canonical_path": "supabase/migrations/20261128145358_v30_4_persistent_guest_claim_quota.sql",
+      "kind": "archived_exact"
+    },
+    {
+      "journal_version": "20261128151713",
+      "canonical_version": "20261128151713",
+      "canonical_path": "supabase/migrations/20261128151713_v30_4_fail_closed_work_order_scope.sql",
       "kind": "archived_exact"
     }
   ]
