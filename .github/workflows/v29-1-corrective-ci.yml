@@ -62,14 +62,36 @@ jobs:
           npm exec --yes --package=tsx@4.20.6 -- tsx tools/ai_factory/v13_5_evaluator.mjs
           node scripts/verify_frozen_classifier_artifacts.mjs
           node scripts/compare_v13_5_benchmark.mjs "$V13_5_REPORT_PATH"
-      - name: Verify review-only routing guard contracts
+      - name: Verify baseline edge security fixtures
         if: success() || failure()
-        run: node --test tests/edge/v30-1-routing-guard.mjs
-      - name: Evaluate candidate review-only routing guard on frozen holdouts
-        if: success() || failure()
+        run: node tests/edge/security-repair.mjs
+  intake-contracts:
+    if: github.repository == 'Fahadali9932/roman-urdu-complaint-classifier'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+      - name: Verify immutable artifacts
+        run: node scripts/verify_frozen_classifier_artifacts.mjs
+      - name: Verify guard and actual intake edge contracts
+        run: node --test tests/edge/v30-1-routing-guard.mjs tests/edge/complaint-boundaries.mjs
+  candidate-safety:
+    if: github.repository == 'Fahadali9932/roman-urdu-complaint-classifier'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+      - name: Verify immutable artifacts
+        run: node scripts/verify_frozen_classifier_artifacts.mjs
+      - name: Evaluate review-only guard on immutable holdouts
         run: npm exec --yes --package=tsx@4.20.6 -- tsx scripts/evaluate_v30_1_routing_guard.mjs
-      - name: Verify edge security fixtures
-        if: success() || failure()
-        run: |
-          node tests/edge/security-repair.mjs
-          node tests/edge/complaint-boundaries.mjs
