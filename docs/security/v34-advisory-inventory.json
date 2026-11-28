@@ -1,0 +1,317 @@
+[
+  {
+    "name": "rls_enabled_no_policy",
+    "count": 6,
+    "level": "INFO",
+    "remediation": "https://supabase.com/docs/guides/database/database-linter?lint=0008_rls_enabled_no_policy",
+    "objects": [
+      {
+        "schema": "app_private",
+        "name": "complaint_intake_rate_limits",
+        "type": "table"
+      },
+      {
+        "schema": "app_private",
+        "name": "v24_staff_login_quota",
+        "type": "table"
+      },
+      {
+        "schema": "public",
+        "name": "officer_onboarding_otps",
+        "type": "table"
+      },
+      {
+        "schema": "public",
+        "name": "staff_batch_acceptance_requests",
+        "type": "table"
+      },
+      {
+        "schema": "public",
+        "name": "v16_assignment_operations",
+        "type": "table"
+      },
+      {
+        "schema": "public",
+        "name": "v23_work_location_verifications",
+        "type": "table"
+      }
+    ]
+  },
+  {
+    "name": "anon_security_definer_function_executable",
+    "count": 2,
+    "level": "WARN",
+    "remediation": "https://supabase.com/docs/guides/database/database-linter?lint=0028_anon_security_definer_function_executable",
+    "objects": [
+      {
+        "schema": "public",
+        "name": "get_guest_complaint_status",
+        "arguments": "p_tracking_hash text"
+      },
+      {
+        "schema": "public",
+        "name": "public_karachi_issue_cells",
+        "arguments": "p_department text, p_days integer"
+      }
+    ]
+  },
+  {
+    "name": "authenticated_security_definer_function_executable",
+    "count": 48,
+    "level": "WARN",
+    "remediation": "https://supabase.com/docs/guides/database/database-linter?lint=0029_authenticated_security_definer_function_executable",
+    "objects": [
+      {
+        "schema": "public",
+        "name": "admin_decide_ai_classification_review",
+        "arguments": "p_review_id uuid, p_action text, p_confirmed_departments text[], p_notes text"
+      },
+      {
+        "schema": "public",
+        "name": "admin_reassign_complaint",
+        "arguments": "p_complaint_id uuid, p_new_department_id text, p_reason text"
+      },
+      {
+        "schema": "public",
+        "name": "approve_access_request",
+        "arguments": "p_request_id uuid"
+      },
+      {
+        "schema": "public",
+        "name": "can_view_complaint_evidence",
+        "arguments": "p_complaint_id uuid"
+      },
+      {
+        "schema": "public",
+        "name": "claim_guest_complaint",
+        "arguments": "p_reference_number text, p_claim_code_hash text"
+      },
+      {
+        "schema": "public",
+        "name": "get_active_staff_department",
+        "arguments": "p_user_id uuid"
+      },
+      {
+        "schema": "public",
+        "name": "get_ai_classification_review_queue",
+        "arguments": ""
+      },
+      {
+        "schema": "public",
+        "name": "get_guest_complaint_status",
+        "arguments": "p_tracking_hash text"
+      },
+      {
+        "schema": "public",
+        "name": "is_main_admin",
+        "arguments": "p_user_id uuid"
+      },
+      {
+        "schema": "public",
+        "name": "public_karachi_issue_cells",
+        "arguments": "p_department text, p_days integer"
+      },
+      {
+        "schema": "public",
+        "name": "reject_access_request",
+        "arguments": "p_request_id uuid, p_reason text"
+      },
+      {
+        "schema": "public",
+        "name": "revoke_staff_access",
+        "arguments": "p_membership_id uuid, p_reason text"
+      },
+      {
+        "schema": "public",
+        "name": "staff_accept_department_report_batch",
+        "arguments": "p_department_id text, p_complaint_ids uuid[], p_idempotency_key text"
+      },
+      {
+        "schema": "public",
+        "name": "staff_accept_incident_case_reports",
+        "arguments": "p_case_id uuid, p_idempotency_key text, p_operator_note text"
+      },
+      {
+        "schema": "public",
+        "name": "staff_flag_ai_classification_review",
+        "arguments": "p_complaint_id uuid, p_suggested_department text, p_reason text"
+      },
+      {
+        "schema": "public",
+        "name": "staff_override_complaint_priority",
+        "arguments": "p_complaint_id uuid, p_new_priority text, p_reason text"
+      },
+      {
+        "schema": "public",
+        "name": "staff_review_and_assign_complaint",
+        "arguments": "p_complaint_id uuid, p_target_department_id text, p_notes text"
+      },
+      {
+        "schema": "public",
+        "name": "staff_update_complaint_status",
+        "arguments": "p_complaint_id uuid, p_new_status text, p_title_en text, p_title_ur text, p_note_en text, p_note_ur text"
+      },
+      {
+        "schema": "public",
+        "name": "v1318_assign_work",
+        "arguments": "p_department text, p_anchor uuid, p_reports uuid[], p_case_label text, p_officer uuid, p_due timestamp with time zone, p_instructions text"
+      },
+      {
+        "schema": "public",
+        "name": "v1318_can_download_proof",
+        "arguments": "p_path text"
+      },
+      {
+        "schema": "public",
+        "name": "v1318_can_view_order",
+        "arguments": "p_order uuid"
+      },
+      {
+        "schema": "public",
+        "name": "v1318_citizen_feedback",
+        "arguments": "p_order uuid, p_complaint uuid, p_verdict text, p_note text"
+      },
+      {
+        "schema": "public",
+        "name": "v1318_close_verified_order",
+        "arguments": "p_order uuid, p_nonresponse_reason text"
+      },
+      {
+        "schema": "public",
+        "name": "v1318_decide_extension",
+        "arguments": "p_order uuid, p_approve boolean"
+      },
+      {
+        "schema": "public",
+        "name": "v1318_department_team",
+        "arguments": "p_department text"
+      },
+      {
+        "schema": "public",
+        "name": "v1318_is_department_head",
+        "arguments": "p_department text"
+      },
+      {
+        "schema": "public",
+        "name": "v1318_my_work_proofs",
+        "arguments": "p_complaint uuid"
+      },
+      {
+        "schema": "public",
+        "name": "v1318_request_extension",
+        "arguments": "p_order uuid, p_due timestamp with time zone, p_reason text"
+      },
+      {
+        "schema": "public",
+        "name": "v1318_review_proof",
+        "arguments": "p_order uuid, p_approve boolean, p_note text"
+      },
+      {
+        "schema": "public",
+        "name": "v1318_set_staff_role",
+        "arguments": "p_membership uuid, p_role text"
+      },
+      {
+        "schema": "public",
+        "name": "v1318_start_work",
+        "arguments": "p_order uuid"
+      },
+      {
+        "schema": "public",
+        "name": "v14_my_work_proofs",
+        "arguments": "p_complaint uuid"
+      },
+      {
+        "schema": "public",
+        "name": "v16_attach_report_to_work_order",
+        "arguments": "p_department text, p_order_id uuid, p_complaint_id uuid, p_idempotency_key text, p_reason text"
+      },
+      {
+        "schema": "public",
+        "name": "v16_create_work_order_with_advisory",
+        "arguments": "p_department text, p_complaint_id uuid, p_officer uuid, p_due timestamp with time zone, p_instructions text, p_case_label text, p_idempotency_key text, p_expected_candidate_order_ids uuid[]"
+      },
+      {
+        "schema": "public",
+        "name": "v16_department_officers",
+        "arguments": "p_department text"
+      },
+      {
+        "schema": "public",
+        "name": "v16_detach_report_from_work_order",
+        "arguments": "p_department text, p_order_id uuid, p_complaint_id uuid, p_reason text"
+      },
+      {
+        "schema": "public",
+        "name": "v16_find_candidate_orders",
+        "arguments": "p_department text, p_complaint_id uuid, p_radius_m numeric, p_include_uncertain boolean"
+      },
+      {
+        "schema": "public",
+        "name": "v16_reassign_work_order_officer",
+        "arguments": "p_department text, p_order_id uuid, p_new_officer uuid, p_reason text"
+      },
+      {
+        "schema": "public",
+        "name": "v16_staff_operational_access",
+        "arguments": "p_user uuid, p_department text, p_required_role text"
+      },
+      {
+        "schema": "public",
+        "name": "v19_approve_resolution",
+        "arguments": "p_order_id uuid"
+      },
+      {
+        "schema": "public",
+        "name": "v19_extend_deadline",
+        "arguments": "p_order_id uuid, p_additional_hours integer, p_reason text"
+      },
+      {
+        "schema": "public",
+        "name": "v19_issue_warning",
+        "arguments": "p_officer_id uuid, p_department text, p_reason text, p_severity text"
+      },
+      {
+        "schema": "public",
+        "name": "v19_return_correction",
+        "arguments": "p_order_id uuid, p_reason text, p_correction_hours integer"
+      },
+      {
+        "schema": "public",
+        "name": "v19_start_work_order",
+        "arguments": "p_order_id uuid"
+      },
+      {
+        "schema": "public",
+        "name": "v23_record_officer_heartbeat",
+        "arguments": "p_department text, p_view text"
+      },
+      {
+        "schema": "public",
+        "name": "v23_review_officer_profile_photo",
+        "arguments": "p_target uuid, p_decision text, p_reason text"
+      },
+      {
+        "schema": "public",
+        "name": "v23_submit_officer_profile_photo",
+        "arguments": "p_path text"
+      },
+      {
+        "schema": "public",
+        "name": "v23_verify_work_location",
+        "arguments": "p_order_id uuid, p_lat numeric, p_lng numeric, p_accuracy numeric, p_device_timestamp timestamp with time zone"
+      }
+    ]
+  },
+  {
+    "name": "auth_leaked_password_protection",
+    "count": 1,
+    "level": "WARN",
+    "remediation": "https://supabase.com/docs/guides/auth/password-security#password-strength-and-leaked-password-protection",
+    "objects": [
+      {
+        "type": "auth"
+      }
+    ]
+  }
+]

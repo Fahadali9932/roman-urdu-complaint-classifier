@@ -8,6 +8,7 @@ on:
       - 'scripts/verify-canonical-migrations.mjs'
       - 'supabase/migrations/**'
       - 'scripts/compare-recovery-catalog.mjs'
+      - 'scripts/compare-extended-recovery-catalog.mjs'
       - 'supabase/tests/v30_4_guest_claim_security.sql'
       - 'supabase/tests/v30_4_work_order_scope.sql'
       - 'supabase/tests/v30_synthetic_four_role_lifecycle.sql'
@@ -66,6 +67,13 @@ jobs:
       - name: Run synthetic four-role lifecycle assertions
         if: success()
         run: psql 'postgresql://postgres:postgres@127.0.0.1:54322/postgres' -v ON_ERROR_STOP=1 -f supabase/tests/v30_synthetic_four_role_lifecycle.sql
+      - name: Compare extended database definitions (V34)
+        if: success() && github.ref == 'refs/heads/feature/v31-v33-final-project-completion'
+        shell: bash
+        run: |
+          set -euo pipefail
+          psql 'postgresql://postgres:postgres@127.0.0.1:54322/postgres' -v ON_ERROR_STOP=1 -At -f docs/database-recovery/recovery-extended-catalog.sql > "$RECOVERY_WORKSPACE/local-extended-catalog.json"
+          node scripts/compare-extended-recovery-catalog.mjs "$RECOVERY_WORKSPACE/local-extended-catalog.json"
       - name: Stop disposable database
         if: always() && env.RECOVERY_WORKSPACE != ''
         run: cd "$RECOVERY_WORKSPACE" && supabase stop --no-backup
