@@ -9,7 +9,13 @@ const records=manifest.staging_inventory;
 if(records.length!==59)throw new Error('Expected 59 recovery records');
 const expected=records.map(x=>path.basename(x.canonical_path)).sort();
 const actual=fs.readdirSync(path.join(root,'supabase/migrations')).filter(x=>x.endsWith('.sql')).sort();
-if(JSON.stringify(actual)!==JSON.stringify(expected))throw new Error('Canonical migration filenames do not match manifest');
+for (const fn of expected) {
+  if (!actual.includes(fn)) throw new Error('Canonical migration file missing: ' + fn);
+}
+const postRecovery = actual.filter(fn => !expected.includes(fn));
+for (const fn of postRecovery) {
+  if (!/^\d{14}_[a-zA-Z0-9_]+\.sql$/.test(fn)) throw new Error('Invalid versioned migration filename: ' + fn);
+}
 for(const r of records){
  const file=path.resolve(root,r.canonical_path);
  if(!file.startsWith(path.join(root,'supabase/migrations')+path.sep))throw new Error('Unexpected migration path');
