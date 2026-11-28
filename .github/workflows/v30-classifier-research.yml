@@ -3,6 +3,10 @@ on:
   push:
     branches: [fix/v30-3-migration-source-recovery, feature/v31-v33-final-project-completion]
     paths:
+      - 'package.json'
+      - 'package-lock.json'
+      - 'supabase/functions/_shared/v11-engine.ts'
+      - 'supabase/functions/_shared/v30_1-routing-guard.ts'
       - 'src/services/v30_5/**'
       - 'src/test/V30IndependentRecovery.test.ts'
       - 'scripts/evaluate-v30-5-recovery.mjs'
