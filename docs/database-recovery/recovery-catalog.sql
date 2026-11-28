@@ -1,7 +1,11 @@
 -- Metadata only; no application rows, credentials or storage objects.
 WITH relations AS (
  SELECT n.nspname AS schema,c.relname AS name,c.relkind::text AS kind,c.relrowsecurity AS rls,
- coalesce('security_invoker=true'=ANY(c.reloptions),false) AS security_invoker
+ coalesce('security_invoker=true'=ANY(c.reloptions),false) AS security_invoker,
+ array(select x from unnest(array['SELECT','INSERT','UPDATE','DELETE','TRUNCATE','REFERENCES','TRIGGER']) x where has_table_privilege('anon',c.oid,x)) AS anon_table_grants,
+ array(select x from unnest(array['SELECT','INSERT','UPDATE','DELETE','TRUNCATE','REFERENCES','TRIGGER']) x where has_table_privilege('authenticated',c.oid,x)) AS authenticated_table_grants,
+ array(select a.attname||':'||v.privilege_type from pg_attribute a cross join lateral aclexplode(a.attacl) v where a.attrelid=c.oid and v.grantee='authenticated'::regrole and a.attnum>0 and not a.attisdropped order by 1) AS authenticated_column_grants,
+ array(select a.attname||':'||v.privilege_type from pg_attribute a cross join lateral aclexplode(a.attacl) v where a.attrelid=c.oid and v.grantee='anon'::regrole and a.attnum>0 and not a.attisdropped order by 1) AS anon_column_grants
  FROM pg_class c JOIN pg_namespace n ON n.oid=c.relnamespace
  WHERE n.nspname IN ('public','app_private') AND c.relkind IN ('r','v','m','p')
 ), routines AS (

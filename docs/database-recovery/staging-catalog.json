@@ -1131,273 +1131,533 @@
       "kind": "r",
       "name": "complaint_intake_rate_limits",
       "schema": "app_private",
-      "security_invoker": false
+      "security_invoker": false,
+      "anon_table_grants": [],
+      "anon_column_grants": [],
+      "authenticated_table_grants": [],
+      "authenticated_column_grants": []
     },
     {
       "rls": true,
       "kind": "r",
       "name": "v24_staff_login_quota",
       "schema": "app_private",
-      "security_invoker": false
+      "security_invoker": false,
+      "anon_table_grants": [],
+      "anon_column_grants": [],
+      "authenticated_table_grants": [],
+      "authenticated_column_grants": []
     },
     {
       "rls": true,
       "kind": "r",
       "name": "access_audit_log",
       "schema": "public",
-      "security_invoker": false
+      "security_invoker": false,
+      "anon_table_grants": [],
+      "anon_column_grants": [],
+      "authenticated_table_grants": [
+        "SELECT"
+      ],
+      "authenticated_column_grants": []
     },
     {
       "rls": true,
       "kind": "r",
       "name": "ai_classification_reviews",
       "schema": "public",
-      "security_invoker": false
+      "security_invoker": false,
+      "anon_table_grants": [],
+      "anon_column_grants": [],
+      "authenticated_table_grants": [
+        "SELECT"
+      ],
+      "authenticated_column_grants": []
     },
     {
       "rls": true,
       "kind": "r",
       "name": "auth_rate_limits",
       "schema": "public",
-      "security_invoker": false
+      "security_invoker": false,
+      "anon_table_grants": [],
+      "anon_column_grants": [],
+      "authenticated_table_grants": [],
+      "authenticated_column_grants": []
     },
     {
       "rls": true,
       "kind": "r",
       "name": "case_batch_operations",
       "schema": "public",
-      "security_invoker": false
+      "security_invoker": false,
+      "anon_table_grants": [],
+      "anon_column_grants": [],
+      "authenticated_table_grants": [],
+      "authenticated_column_grants": []
     },
     {
       "rls": true,
       "kind": "r",
       "name": "complaint_audit_logs",
       "schema": "public",
-      "security_invoker": false
+      "security_invoker": false,
+      "anon_table_grants": [],
+      "anon_column_grants": [],
+      "authenticated_table_grants": [],
+      "authenticated_column_grants": []
     },
     {
       "rls": true,
       "kind": "r",
       "name": "complaint_citizen_private",
       "schema": "public",
-      "security_invoker": false
+      "security_invoker": false,
+      "anon_table_grants": [],
+      "anon_column_grants": [],
+      "authenticated_table_grants": [
+        "SELECT"
+      ],
+      "authenticated_column_grants": []
     },
     {
       "rls": true,
       "kind": "r",
       "name": "complaint_evidence",
       "schema": "public",
-      "security_invoker": false
+      "security_invoker": false,
+      "anon_table_grants": [],
+      "anon_column_grants": [],
+      "authenticated_table_grants": [
+        "SELECT"
+      ],
+      "authenticated_column_grants": []
     },
     {
       "rls": true,
       "kind": "r",
       "name": "complaint_geo_points",
       "schema": "public",
-      "security_invoker": false
+      "security_invoker": false,
+      "anon_table_grants": [],
+      "anon_column_grants": [],
+      "authenticated_table_grants": [
+        "SELECT"
+      ],
+      "authenticated_column_grants": []
     },
     {
       "rls": true,
       "kind": "r",
       "name": "complaint_issues",
       "schema": "public",
-      "security_invoker": false
+      "security_invoker": false,
+      "anon_table_grants": [],
+      "anon_column_grants": [],
+      "authenticated_table_grants": [
+        "SELECT"
+      ],
+      "authenticated_column_grants": []
     },
     {
       "rls": true,
       "kind": "r",
       "name": "complaint_notification_outbox",
       "schema": "public",
-      "security_invoker": false
+      "security_invoker": false,
+      "anon_table_grants": [],
+      "anon_column_grants": [],
+      "authenticated_table_grants": [],
+      "authenticated_column_grants": []
     },
     {
       "rls": true,
       "kind": "r",
       "name": "complaint_timeline_events",
       "schema": "public",
-      "security_invoker": false
+      "security_invoker": false,
+      "anon_table_grants": [],
+      "anon_column_grants": [],
+      "authenticated_table_grants": [
+        "SELECT"
+      ],
+      "authenticated_column_grants": []
     },
     {
       "rls": true,
       "kind": "r",
       "name": "complaints",
       "schema": "public",
-      "security_invoker": false
+      "security_invoker": false,
+      "anon_table_grants": [],
+      "anon_column_grants": [],
+      "authenticated_table_grants": [],
+      "authenticated_column_grants": [
+        "assigned_department_id:SELECT",
+        "assigned_department_ids:SELECT",
+        "citizen_id:SELECT",
+        "claimed_at:SELECT",
+        "created_at:SELECT",
+        "description:SELECT",
+        "detected_language:SELECT",
+        "factual_summary:SELECT",
+        "generated_heading:SELECT",
+        "has_hazard:SELECT",
+        "hazard_details:SELECT",
+        "id:SELECT",
+        "incident_district:SELECT",
+        "incident_locality:SELECT",
+        "incident_public_location:SELECT",
+        "is_demonstration:SELECT",
+        "is_multilabel:SELECT",
+        "is_reviewed_by_admin:SELECT",
+        "manual_priority:SELECT",
+        "manual_priority_at:SELECT",
+        "manual_priority_by:SELECT",
+        "manual_priority_reason:SELECT",
+        "predicted_department_id:SELECT",
+        "prediction_confidence:SELECT",
+        "redaction_flags:SELECT",
+        "redaction_needs_review:SELECT",
+        "reference_number:SELECT",
+        "sanitized_description:SELECT",
+        "status:SELECT",
+        "title:SELECT",
+        "updated_at:SELECT"
+      ]
     },
     {
       "rls": true,
       "kind": "r",
       "name": "department_access_requests",
       "schema": "public",
-      "security_invoker": false
+      "security_invoker": false,
+      "anon_table_grants": [],
+      "anon_column_grants": [],
+      "authenticated_table_grants": [
+        "SELECT",
+        "INSERT"
+      ],
+      "authenticated_column_grants": []
     },
     {
       "rls": false,
       "kind": "v",
       "name": "department_complaints_view",
       "schema": "public",
-      "security_invoker": true
+      "security_invoker": true,
+      "anon_table_grants": [],
+      "anon_column_grants": [],
+      "authenticated_table_grants": [],
+      "authenticated_column_grants": []
     },
     {
       "rls": true,
       "kind": "r",
       "name": "department_memberships",
       "schema": "public",
-      "security_invoker": false
+      "security_invoker": false,
+      "anon_table_grants": [],
+      "anon_column_grants": [],
+      "authenticated_table_grants": [
+        "SELECT"
+      ],
+      "authenticated_column_grants": []
     },
     {
       "rls": true,
       "kind": "r",
       "name": "department_work_closure_reviews",
       "schema": "public",
-      "security_invoker": false
+      "security_invoker": false,
+      "anon_table_grants": [],
+      "anon_column_grants": [],
+      "authenticated_table_grants": [
+        "SELECT"
+      ],
+      "authenticated_column_grants": []
     },
     {
       "rls": true,
       "kind": "r",
       "name": "department_work_events",
       "schema": "public",
-      "security_invoker": false
+      "security_invoker": false,
+      "anon_table_grants": [],
+      "anon_column_grants": [],
+      "authenticated_table_grants": [
+        "SELECT"
+      ],
+      "authenticated_column_grants": []
     },
     {
       "rls": true,
       "kind": "r",
       "name": "department_work_evidence",
       "schema": "public",
-      "security_invoker": false
+      "security_invoker": false,
+      "anon_table_grants": [],
+      "anon_column_grants": [],
+      "authenticated_table_grants": [
+        "SELECT"
+      ],
+      "authenticated_column_grants": []
     },
     {
       "rls": true,
       "kind": "r",
       "name": "department_work_feedback",
       "schema": "public",
-      "security_invoker": false
+      "security_invoker": false,
+      "anon_table_grants": [],
+      "anon_column_grants": [],
+      "authenticated_table_grants": [
+        "SELECT"
+      ],
+      "authenticated_column_grants": []
     },
     {
       "rls": true,
       "kind": "r",
       "name": "department_work_order_reports",
       "schema": "public",
-      "security_invoker": false
+      "security_invoker": false,
+      "anon_table_grants": [],
+      "anon_column_grants": [],
+      "authenticated_table_grants": [
+        "SELECT"
+      ],
+      "authenticated_column_grants": []
     },
     {
       "rls": true,
       "kind": "r",
       "name": "department_work_orders",
       "schema": "public",
-      "security_invoker": false
+      "security_invoker": false,
+      "anon_table_grants": [],
+      "anon_column_grants": [],
+      "authenticated_table_grants": [
+        "SELECT"
+      ],
+      "authenticated_column_grants": []
     },
     {
       "rls": true,
       "kind": "r",
       "name": "departments",
       "schema": "public",
-      "security_invoker": false
+      "security_invoker": false,
+      "anon_table_grants": [
+        "SELECT"
+      ],
+      "anon_column_grants": [],
+      "authenticated_table_grants": [
+        "SELECT"
+      ],
+      "authenticated_column_grants": []
     },
     {
       "rls": true,
       "kind": "r",
       "name": "incident_case_events",
       "schema": "public",
-      "security_invoker": false
+      "security_invoker": false,
+      "anon_table_grants": [],
+      "anon_column_grants": [],
+      "authenticated_table_grants": [],
+      "authenticated_column_grants": []
     },
     {
       "rls": true,
       "kind": "r",
       "name": "incident_case_reports",
       "schema": "public",
-      "security_invoker": false
+      "security_invoker": false,
+      "anon_table_grants": [],
+      "anon_column_grants": [],
+      "authenticated_table_grants": [],
+      "authenticated_column_grants": []
     },
     {
       "rls": true,
       "kind": "r",
       "name": "incident_cases",
       "schema": "public",
-      "security_invoker": false
+      "security_invoker": false,
+      "anon_table_grants": [],
+      "anon_column_grants": [],
+      "authenticated_table_grants": [],
+      "authenticated_column_grants": []
     },
     {
       "rls": true,
       "kind": "r",
       "name": "officer_activity_heartbeats",
       "schema": "public",
-      "security_invoker": false
+      "security_invoker": false,
+      "anon_table_grants": [],
+      "anon_column_grants": [],
+      "authenticated_table_grants": [
+        "SELECT"
+      ],
+      "authenticated_column_grants": []
     },
     {
       "rls": true,
       "kind": "r",
       "name": "officer_onboarding_otps",
       "schema": "public",
-      "security_invoker": false
+      "security_invoker": false,
+      "anon_table_grants": [],
+      "anon_column_grants": [],
+      "authenticated_table_grants": [],
+      "authenticated_column_grants": []
     },
     {
       "rls": true,
       "kind": "r",
       "name": "officer_profile_details",
       "schema": "public",
-      "security_invoker": false
+      "security_invoker": false,
+      "anon_table_grants": [],
+      "anon_column_grants": [],
+      "authenticated_table_grants": [],
+      "authenticated_column_grants": [
+        "approval_status:SELECT",
+        "cnic_masked:SELECT",
+        "created_at:SELECT",
+        "department_id:SELECT",
+        "employee_id:SELECT",
+        "full_name:SELECT",
+        "id:SELECT",
+        "official_email:SELECT",
+        "phone_masked:SELECT",
+        "profile_photo_storage_path:SELECT",
+        "rejection_reason:SELECT",
+        "reviewed_at:SELECT",
+        "reviewed_by:SELECT",
+        "submitted_at:SELECT",
+        "updated_at:SELECT",
+        "user_id:SELECT"
+      ]
     },
     {
       "rls": true,
       "kind": "r",
       "name": "officer_ranking_events",
       "schema": "public",
-      "security_invoker": false
+      "security_invoker": false,
+      "anon_table_grants": [],
+      "anon_column_grants": [],
+      "authenticated_table_grants": [
+        "SELECT"
+      ],
+      "authenticated_column_grants": []
     },
     {
       "rls": true,
       "kind": "r",
       "name": "officer_warnings",
       "schema": "public",
-      "security_invoker": false
+      "security_invoker": false,
+      "anon_table_grants": [],
+      "anon_column_grants": [],
+      "authenticated_table_grants": [
+        "SELECT"
+      ],
+      "authenticated_column_grants": []
     },
     {
       "rls": true,
       "kind": "r",
       "name": "profiles",
       "schema": "public",
-      "security_invoker": false
+      "security_invoker": false,
+      "anon_table_grants": [],
+      "anon_column_grants": [],
+      "authenticated_table_grants": [
+        "SELECT"
+      ],
+      "authenticated_column_grants": [
+        "email:UPDATE",
+        "full_name:UPDATE",
+        "updated_at:UPDATE"
+      ]
     },
     {
       "rls": true,
       "kind": "r",
       "name": "staff_batch_acceptance_requests",
       "schema": "public",
-      "security_invoker": false
+      "security_invoker": false,
+      "anon_table_grants": [],
+      "anon_column_grants": [],
+      "authenticated_table_grants": [],
+      "authenticated_column_grants": []
     },
     {
       "rls": true,
       "kind": "r",
       "name": "staff_notifications",
       "schema": "public",
-      "security_invoker": false
+      "security_invoker": false,
+      "anon_table_grants": [],
+      "anon_column_grants": [],
+      "authenticated_table_grants": [
+        "SELECT"
+      ],
+      "authenticated_column_grants": [
+        "is_read:UPDATE"
+      ]
     },
     {
       "rls": true,
       "kind": "r",
       "name": "v16_assignment_operations",
       "schema": "public",
-      "security_invoker": false
+      "security_invoker": false,
+      "anon_table_grants": [],
+      "anon_column_grants": [],
+      "authenticated_table_grants": [],
+      "authenticated_column_grants": []
     },
     {
       "rls": false,
       "kind": "v",
       "name": "v23_operational_cases_view",
       "schema": "public",
-      "security_invoker": true
+      "security_invoker": true,
+      "anon_table_grants": [],
+      "anon_column_grants": [],
+      "authenticated_table_grants": [
+        "SELECT"
+      ],
+      "authenticated_column_grants": []
     },
     {
       "rls": true,
       "kind": "r",
       "name": "v23_work_location_verifications",
       "schema": "public",
-      "security_invoker": false
+      "security_invoker": false,
+      "anon_table_grants": [],
+      "anon_column_grants": [],
+      "authenticated_table_grants": [],
+      "authenticated_column_grants": []
     },
     {
       "rls": true,
       "kind": "r",
       "name": "work_order_deadline_history",
       "schema": "public",
-      "security_invoker": false
+      "security_invoker": false,
+      "anon_table_grants": [],
+      "anon_column_grants": [],
+      "authenticated_table_grants": [
+        "SELECT"
+      ],
+      "authenticated_column_grants": []
     }
   ]
 }
