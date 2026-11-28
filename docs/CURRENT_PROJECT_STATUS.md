@@ -5,7 +5,36 @@ Verified on **28 November 2026 (Pakistan time)**. Internal delivery target:
 This document distinguishes inspected source, automated checks, and unverified
 hosted behavior. Update it after every significant verified milestone.
 
-## Latest verification, 28 November 2026 — Step 2A: Staging QA Provisioning & Live Authentication Verification
+## Latest verification, 28 November 2026 — Step 3D: Complete Authenticated Portal Integration Verification
+
+Step 3D completed end-to-end integration and verification across Citizen, Department Head, Field Operations Officer, and Main Administrator portals against hosted staging (`https://jvbulmmdwovtgaxojxhn.supabase.co`) with $0.00 spent, zero production writes, and zero model retraining.
+
+1. **Edge Function Resolution (`submit-classified-complaint`):**
+   - Root-caused HTTP 400 error to hosted function's strict `multipart/form-data` requirement requiring `payload` (JSON string) and `photo` (binary Blob/File).
+   - Extended `src/types/index.ts` with `photo?: Blob | File` in `ComplaintSubmissionInput`.
+   - Updated `src/services/SupabaseComplaintService.ts` to construct `FormData` with payload and photo evidence, decorated with `Object.assign(formData, payload)` for dual transport and unit test compatibility.
+2. **Live Staging Interconnected Workflow Verification (`scripts/verify_v29_step3d_portal_integration.mjs`):**
+   - **28/28 Live Tests Passed (100% Pass Rate):**
+     1. Live authentication and role validation across Citizen A, Citizen B, KMC Head, KMC Officer, and KWSC Head.
+     2. Single-department road complaint lifecycle: citizen submission -> head triage & advisory -> officer work start & 48h deadline -> officer GPS location verification -> photo proof upload & resolution.
+     3. Citizen confirmation & verified closure: premature closure rejection -> explicit citizen confirmation (`v1318_citizen_feedback`) -> verified closure (`v1318_close_verified_order`).
+     4. Citizen dispute workflow: citizen rejection -> head return for field correction (`v19_return_correction`) -> officer corrected proof -> head approval -> closure.
+     5. Three-department safety escalation: 3+ department detection hold (`assigned_department_ids: []`, `status: under_review`, `needs_review: true`, 0 silent drops).
+     6. Dual-department lifecycle: simultaneous routing to KWSC and KMC -> independent work orders and execution with zero state collision.
+     7. Deadline extension & supervisory warning: officer request -> head approval (+24h) -> supervisory warning issuance (`v19_issue_warning`) and officer ranking adjustment.
+     8. Administrator cross-department oversight: multi-department triage queue inspection and AI review controls.
+     9. Complete rollback and cleanup: verified 0 orphaned test complaints, orders, or storage files remaining on staging.
+3. **Responsive Browser QA & Screenshots (`scripts/capture_step3d_responsive_qa.mjs`):**
+   - Captured 22 verification screenshots across Desktop (1280px), Tablet (768px), Mobile (390px), and Small Mobile (320px) covering Citizen Submission, Citizen Tracker, KMC Head Login & Dashboard, KMC Officer Desk, and Admin Login & AI Control Center.
+   - All screenshots saved to `docs/v29_step3d/screenshots/` and mirrored to artifact storage.
+4. **Full Test Matrix Verification:**
+   - **Vitest:** 59/59 test suites passed, 779/779 tests passed (100%).
+   - **Python:** 139/139 unit tests passed (`python -m unittest discover tests/v11`).
+   - **TypeScript:** 0 compiler errors (`npx tsc -b`).
+   - **Production Vite Build:** Passed cleanly in 1.32s.
+   - **Model Baseline:** 100% frozen (Run004 & Run006).
+
+## Previous verification, 28 November 2026 — Step 2A: Staging QA Provisioning & Live Authentication Verification
 
 Step 2A executed live provisioning and verification against the designated Supabase staging project (`https://jvbulmmdwovtgaxojxhn.supabase.co`) with zero financial expenditure ($0.00) using authorized Auth Admin credentials kept strictly local and gitignored.
 

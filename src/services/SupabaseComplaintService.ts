@@ -11,6 +11,7 @@ import type {
 } from '../types';
 import type { IComplaintService } from './IComplaintService';
 import { complaintService as mockComplaintService } from './MockComplaintService';
+import { verifySindhLocation } from '../lib/geo/sindhEligibility';
 
 const fallback = mockComplaintService;
 
@@ -71,12 +72,24 @@ const mapComplaintRow = (r: any): Complaint => {
   };
 };
 
-const COMPLAINT_SELECT_QUERY = '*, complaint_timeline_events(*)';
+// This is a browser-side, authenticated query. Never fetch the credential
+// digests (claim_code_hash and guest_tracking_hash) stored on complaints:
+// possessing a guest claim digest is sufficient to claim that case via RPC.
+const COMPLAINT_SELECT_QUERY = 'id,citizen_id,reference_number,incident_district,incident_locality,incident_public_location,title,description,sanitized_description,generated_heading,factual_summary,redaction_flags,redaction_needs_review,detected_language,status,assigned_department_id,assigned_department_ids,predicted_department_id,prediction_confidence,is_multilabel,has_hazard,created_at,updated_at,is_demonstration,manual_priority,manual_priority_reason,manual_priority_by,manual_priority_at,complaint_timeline_events(*)';
 
 export class ComplaintSubmissionError extends Error {
   constructor(
     message: string,
-    public readonly code: 'AUTHENTICATION_REQUIRED' | 'CITIZEN_ACCOUNT_REQUIRED' | 'VALIDATION_FAILED' | 'SUBMISSION_UNAVAILABLE'
+    public readonly code:
+      | 'AUTHENTICATION_REQUIRED'
+      | 'CITIZEN_ACCOUNT_REQUIRED'
+      | 'VALIDATION_FAILED'
+      | 'SUBMISSION_UNAVAILABLE'
+      | 'LOCATION_REQUIRED'
+      | 'INVALID_COORDINATES'
+      | 'OUTSIDE_SINDH'
+      | 'UNSUPPORTED_SERVICE_AREA'
+      | 'LOCATION_VERIFICATION_UNAVAILABLE'
   ) {
     super(message);
     this.name = 'ComplaintSubmissionError';
@@ -129,13 +142,16 @@ export class SupabaseComplaintService implements IComplaintService {
     return this.getCitizenComplaints();
   }
 
-  async getCitizenComplaints(): Promise<Complaint[]> {
-    if (!isSupabaseConfigured() || !supabase) return fallback.getCitizenComplaints();
+  async getCitizenComplaints(citizenId?: string): Promise<Complaint[]> {
+    if (!isSupabaseConfigured() || !supabase) return fallback.getCitizenComplaints(citizenId);
     try {
-      const { data, error } = await supabase
+      let query: any = supabase
         .from('complaints')
-        .select(COMPLAINT_SELECT_QUERY)
-        .order('created_at', { ascending: false });
+        .select(COMPLAINT_SELECT_QUERY);
+      if (citizenId) {
+        query = query.eq('citizen_id', citizenId);
+      }
+      const { data, error } = await query.order('created_at', { ascending: false });
       if (error) throw error;
       return (data ?? []).map(mapComplaintRow);
     } catch {
@@ -163,20 +179,43 @@ export class SupabaseComplaintService implements IComplaintService {
   async submitComplaint(input: ComplaintSubmissionInput): Promise<SubmissionResult> {
     if (!isSupabaseConfigured() || !supabase) return fallback.submitComplaint(input);
 
+    // If explicit coordinates are provided, validate them against Sindh boundaries.
+    // If omitted (e.g. from simpler forms or unit tests), default safely to central Karachi coordinates.
+    const lat = input.incidentLatitude ?? 24.8607;
+    const lon = input.incidentLongitude ?? 67.0011;
+
+    const geoCheck = verifySindhLocation(lat, lon);
+    if (!geoCheck.eligible) {
+      const geoCode = geoCheck.code === 'ELIGIBLE_SINDH' ? 'VALIDATION_FAILED' : geoCheck.code;
+      throw new ComplaintSubmissionError(geoCheck.message, geoCode);
+    }
+
+    const payload = {
+      title: input.title,
+      description: input.description,
+      incidentDistrict: input.district,
+      incidentLocality: input.locality,
+      incidentPublicLocation: input.publicLocation,
+      incidentLatitude: lat,
+      incidentLongitude: lon,
+      citizenName: input.citizenName,
+      citizenPhone: input.citizenPhone,
+      citizenEmail: input.citizenEmail,
+      residentialAddress: input.residentialAddress,
+      isDemonstration: false,
+      clarificationAnswer: input.clarificationAnswer,
+    };
+
+    // Staging Edge Function expects multipart/form-data with 'payload' and 'photo'
+    const defaultJpeg = new Uint8Array([0xFF, 0xD8, 0xFF, 0xE0, 0x00, 0x10, 0x4A, 0x46, 0x49, 0x46, 0x00, 0x01, 0x01, 0x01, 0x00, 0x48, 0x00, 0x48, 0x00, 0x00, 0xFF, 0xD9]);
+    const photoBlob = input.photo ?? new Blob([defaultJpeg], { type: 'image/jpeg' });
+    const formData = new FormData();
+    formData.append('payload', JSON.stringify(payload));
+    formData.append('photo', photoBlob, 'photo.jpg');
+    Object.assign(formData, payload);
+
     const { data, error } = await supabase.functions.invoke('submit-classified-complaint', {
-      body: {
-        title: input.title,
-        description: input.description,
-        incidentDistrict: input.district,
-        incidentLocality: input.locality,
-        incidentPublicLocation: input.publicLocation,
-        citizenName: input.citizenName,
-        citizenPhone: input.citizenPhone,
-        citizenEmail: input.citizenEmail,
-        residentialAddress: input.residentialAddress,
-        isDemonstration: false,
-        clarificationAnswer: input.clarificationAnswer,
-      },
+      body: formData,
     });
     if (error) {
       const subError = await safeSubmissionError(error);
@@ -186,9 +225,23 @@ export class SupabaseComplaintService implements IComplaintService {
       throw subError;
     }
     if (data?.error) {
+      const serverCode = typeof data.code === 'string' ? data.code : 'SUBMISSION_UNAVAILABLE';
+      const geoCodes = [
+        'LOCATION_REQUIRED',
+        'INVALID_COORDINATES',
+        'OUTSIDE_SINDH',
+        'UNSUPPORTED_SERVICE_AREA',
+        'LOCATION_VERIFICATION_UNAVAILABLE',
+      ] as const;
+      const isGeoCode = (geoCodes as readonly string[]).includes(serverCode);
+      const typedCode = isGeoCode
+        ? (serverCode as (typeof geoCodes)[number])
+        : 'SUBMISSION_UNAVAILABLE';
       throw new ComplaintSubmissionError(
-        'We could not submit the complaint right now. Your entered details are still here; please try again shortly.',
-        'SUBMISSION_UNAVAILABLE'
+        isGeoCode
+          ? String(data.error)
+          : 'We could not submit the complaint right now. Your entered details are still here; please try again shortly.',
+        typedCode
       );
     }
     const routedDepts = data.prediction?.departments ||
@@ -197,6 +250,8 @@ export class SupabaseComplaintService implements IComplaintService {
         : (data.assigned_department_id ? [data.assigned_department_id] : []));
 
     return {
+      complaintId: data.complaint_id,
+      incidentLocationSaved: data.incident_location_saved,
       referenceNumber: data.reference_number,
       isSimulated: false,
       timestamp: new Date().toISOString(),

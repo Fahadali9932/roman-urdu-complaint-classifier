@@ -156,6 +156,8 @@ export interface Complaint {
   updatedAt: string;
   timeline: ComplaintTimelineEvent[];
   isDemonstration: boolean;
+  guestTrackingNumber?: string;
+  guestTrackingFormatted?: string;
   claimCodeHash?: string | null;
   claimedAt?: string | null;
   manualPriority?: 'critical' | 'high' | 'normal' | 'low';
@@ -204,6 +206,11 @@ export type ClarificationAnswer = { draftText: string } & (
 );
 
 export interface ComplaintSubmissionInput {
+  /** Optional user-confirmed incident location (not home address). */
+  incidentLatitude?: number;
+  incidentLongitude?: number;
+  /** Optional photo evidence for the issue (Blob/File). */
+  photo?: Blob | File;
   citizenName: string;
   citizenPhone?: string;
   citizenEmail?: string;
@@ -284,6 +291,8 @@ export interface CitizenOverviewStats {
 }
 
 export interface SubmissionResult {
+  complaintId?: string;
+  incidentLocationSaved?: boolean;
   referenceNumber: string;
   isSimulated: boolean;
   timestamp: string;
