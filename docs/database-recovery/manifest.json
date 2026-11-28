@@ -1,5 +1,5 @@
 {
-  "status": "57-file clean canonical replay passed; 58th staged security correction added; final replay and linked-history alignment pending",
+  "status": "58-file replay and scope checks passed; 59th migration explicitly reproduces existing staging API privileges; extended replay pending",
   "base_commit": "85fa209f8397a075a39c241c2530a79c1325c047",
   "historical_source_commit": "bea68e05b310e8f59e5dd1e687ddfb5e94f05a8e",
   "staging_recent": [
@@ -856,6 +856,17 @@
       "canonical_path": "supabase/migrations/20261128151713_v30_4_fail_closed_work_order_scope.sql"
     },
     {
+      "version": "20261128152459",
+      "name": "v30_6_explicit_existing_data_api_grants",
+      "md5": "653032e2fa8a6d0eb8977914e2764c5a",
+      "chars": 3045,
+      "git_blob_sha": "5bbcf5ebe44dba52779792519183e25209aa0979",
+      "repo_path": "docs/database-recovery/staging-sql/20261128152459_v30_6_explicit_existing_data_api_grants.sql",
+      "kind": "archived_exact",
+      "canonical_version": "20261128152459",
+      "canonical_path": "supabase/migrations/20261128152459_v30_6_explicit_existing_data_api_grants.sql"
+    },
+    {
       "version": "20261205000000",
       "name": "v14_sindh_geo_and_dual_work_proof",
       "md5": null,
@@ -1225,6 +1236,12 @@
       "journal_version": "20261128151713",
       "canonical_version": "20261128151713",
       "canonical_path": "supabase/migrations/20261128151713_v30_4_fail_closed_work_order_scope.sql",
+      "kind": "archived_exact"
+    },
+    {
+      "journal_version": "20261128152459",
+      "canonical_version": "20261128152459",
+      "canonical_path": "supabase/migrations/20261128152459_v30_6_explicit_existing_data_api_grants.sql",
       "kind": "archived_exact"
     }
   ]

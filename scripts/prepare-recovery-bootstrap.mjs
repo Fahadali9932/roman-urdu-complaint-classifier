@@ -22,7 +22,7 @@ fs.mkdirSync(migrations, { recursive: true });
 if (fs.readdirSync(migrations).length) throw new Error('Disposable migrations directory must be empty');
 const manifest = JSON.parse(fs.readFileSync(path.join(root, 'docs/database-recovery/manifest.json'), 'utf8'));
 const inventory = manifest.staging_inventory;
-if (inventory.length !== 58 || new Set(inventory.map(r => r.version)).size !== 58) throw new Error('Unexpected inventory');
+if (inventory.length !== 59 || new Set(inventory.map(r => r.version)).size !== 59) throw new Error('Unexpected inventory');
 const candidates = inventory.filter(r => r.kind === 'metadata_only_candidate');
 if (candidates.map(r=>r.version).sort().join(',') !== '20261205000000,20261206000000') throw new Error('Unexpected candidate records');
 const exact = inventory.filter(r => r.kind !== 'metadata_only_candidate').sort((a,b)=>a.version.localeCompare(b.version));

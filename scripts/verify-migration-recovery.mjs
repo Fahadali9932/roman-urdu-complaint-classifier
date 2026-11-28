@@ -5,8 +5,8 @@ import { createHash } from 'node:crypto';
 const root = process.cwd();
 const manifest = JSON.parse(fs.readFileSync(path.join(root, 'docs/database-recovery/manifest.json'), 'utf8'));
 const records = manifest.staging_inventory;
-if (!Array.isArray(records) || records.length !== 58 || new Set(records.map(x => x.version)).size !== 58) {
-  throw new Error('Expected 58 distinct staging journal records');
+if (!Array.isArray(records) || records.length !== 59 || new Set(records.map(x => x.version)).size !== 59) {
+  throw new Error('Expected 59 distinct staging journal records');
 }
 let exact = 0, candidates = 0;
 for (const record of records) {
@@ -23,5 +23,5 @@ for (const record of records) {
   if (createHash('md5').update(bytes).digest('hex') !== record.md5) throw new Error('Staging journal MD5 mismatch: ' + record.version);
   exact++;
 }
-if (exact !== 56 || candidates !== 2) throw new Error('Unexpected recovery inventory totals');
-console.log('Verified 56 exact staging SQL files and 2 historical source candidates (execution parity unverified).');
+if (exact !== 57 || candidates !== 2) throw new Error('Unexpected recovery inventory totals');
+console.log('Verified 57 exact staging SQL files and 2 historical source candidates (execution parity unverified).');
