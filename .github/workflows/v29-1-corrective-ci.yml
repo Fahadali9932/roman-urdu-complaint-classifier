@@ -62,6 +62,12 @@ jobs:
           npm exec --yes --package=tsx@4.20.6 -- tsx tools/ai_factory/v13_5_evaluator.mjs
           node scripts/verify_frozen_classifier_artifacts.mjs
           node scripts/compare_v13_5_benchmark.mjs "$V13_5_REPORT_PATH"
+      - name: Verify review-only routing guard contracts
+        if: success() || failure()
+        run: node --test tests/edge/v30-1-routing-guard.mjs
+      - name: Evaluate candidate review-only routing guard on frozen holdouts
+        if: success() || failure()
+        run: npm exec --yes --package=tsx@4.20.6 -- tsx scripts/evaluate_v30_1_routing_guard.mjs
       - name: Verify edge security fixtures
         if: success() || failure()
         run: |

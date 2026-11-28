@@ -302,7 +302,7 @@ Deno.serve(async (req) => {
     // Retain original predictions for auditing, but never automatically route an
     // additional lexical signal. A possible third domain requires clearinghouse review.
     const clarification = input.clarificationAnswer;
-    const details = clarification && clarification.draftText === input.description &&
+    const details = clarification && typeof clarification === 'object' && clarification.draftText === input.description &&
       "details" in clarification && typeof clarification.details === "string" ? clarification.details : undefined;
     const guard = applyV30_1RoutingGuard(input.description, departments, details);
     const reviewCandidates = guard.hold ? guard.reviewCandidates : departments;

@@ -5,6 +5,7 @@ const modelFiles = {
  'data/v11/curriculum_runs/run_004/candidate_model.json': 'bd3241e91f80780d72f43911c06be1b4d1f6edd67f3f2f3519e41d1dfcfd556d',
  'data/v11/curriculum_runs/run_006/candidate_model.json': '165b7c21b1a05f870116b35f93144f98ccce9ff8c821d15c66eac3e4f62b5c4c',
  'src/models/v11_candidate_model.json': 'bd3241e91f80780d72f43911c06be1b4d1f6edd67f3f2f3519e41d1dfcfd556d',
+ 'supabase/functions/submit-classified-complaint/v11_model.json': 'bd3241e91f80780d72f43911c06be1b4d1f6edd67f3f2f3519e41d1dfcfd556d',
 };
 const normalize = raw => Buffer.from(raw.toString('utf8').replace(/\r\n/g,'\n'));
 for(const [path,expected] of Object.entries(modelFiles)){
