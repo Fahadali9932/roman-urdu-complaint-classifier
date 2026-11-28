@@ -2,6 +2,7 @@ import React, { useState } from 'react';
 import { useDepartmentAuth } from '../../../context/DepartmentAuthContext';
 import { aiReviewService } from '../../../services/aiReviewService';
 import { complaintService } from '../../../services';
+import { isSupabaseConfigured, supabase } from '../../../lib/supabase';
 import {
   type DepartmentComplaintView,
   type DepartmentId,
@@ -43,8 +44,8 @@ export const FlagIncorrectDepartmentModal: React.FC<FlagIncorrectDepartmentModal
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!flagReason.trim()) {
-      setError('Please provide a brief reason explaining why this complaint is misclassified.');
+    if (flagReason.trim().length < 10 || flagReason.trim().length > 1000) {
+      setError('Provide a reason between 10 and 1,000 characters.');
       return;
     }
 
@@ -53,6 +54,24 @@ export const FlagIncorrectDepartmentModal: React.FC<FlagIncorrectDepartmentModal
 
     try {
       if (!session?.userId || !departmentId || !complaint.referenceNumber) throw new Error('A verified department session and complaint reference are required.');
+      if (session.role !== 'head') throw new Error('Only an authorized department head can flag a complaint.');
+      if (isSupabaseConfigured()) {
+        if (!supabase) throw new Error('Live authentication service unavailable.');
+        // One server-side transaction creates the review, changes status and appends the timeline.
+        // Do not write local review records or issue a competing status mutation.
+        const { data: reviewId, error } = await supabase.rpc('staff_flag_ai_classification_review', {
+          p_complaint_id: complaint.id,
+          p_suggested_department: suggestedDept,
+          p_reason: flagReason.trim(),
+        });
+        if (error || !reviewId) throw new Error(error?.message || 'Classification review could not be recorded.');
+        const refreshed = await complaintService.getDepartmentComplaintByReference(departmentId, complaint.referenceNumber);
+        if (!refreshed || refreshed.status !== 'under_review') throw new Error('Review was recorded; refresh to load the updated complaint.');
+        onFlagged(refreshed);
+        onClose();
+        return;
+      }
+      if (!import.meta.env.DEV && import.meta.env.MODE !== 'test') throw new Error('Live review service is unavailable.');
       const staffName = session.username || `Staff Member (${currentDept.toUpperCase()})`;
       const staffId = session.userId;
 
