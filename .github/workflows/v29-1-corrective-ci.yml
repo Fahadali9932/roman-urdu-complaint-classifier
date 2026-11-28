@@ -3,7 +3,7 @@ on:
   pull_request:
     branches: [feature/v29-step3d-authenticated-portal-integration]
   push:
-    branches: [fix/v29-1-verified-intake-and-qa]
+    branches: [fix/v29-1-verified-intake-and-qa, fix/v30-3-migration-source-recovery]
 permissions:
   contents: read
 concurrency:
@@ -23,6 +23,9 @@ jobs:
           node-version: '24'
       - name: Install locked dependencies
         run: npm ci
+      - name: Verify migration recovery inventory
+        if: github.ref == 'refs/heads/fix/v30-3-migration-source-recovery'
+        run: node scripts/verify-migration-recovery.mjs
       - name: Verify TypeScript
         run: npx tsc -b
       - name: Verify frontend tests
