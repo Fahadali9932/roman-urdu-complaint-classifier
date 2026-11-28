@@ -1,0 +1,43 @@
+name: Awaaz-e-Awam academic demo package (build only)
+on:
+  push:
+    branches: [feature/v41-academic-demo]
+permissions:
+  contents: read
+concurrency:
+  group: awaaz-academic-demo-package
+  cancel-in-progress: true
+jobs:
+  package:
+    if: github.repository == 'Fahadali9932/roman-urdu-complaint-classifier'
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    env:
+      VITE_ACADEMIC_DEMO: 'true'
+      VITE_PUBLIC_CITIZEN_ORIGIN: ''
+      VITE_SUPABASE_URL: https://jvbulmmdwovtgaxojxhn.supabase.co
+      VITE_SUPABASE_ANON_KEY: placeholder-ci-only
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+      - run: npm ci
+      - run: node --test scripts/security-headers.node-check.mjs
+      - run: npm run build
+      - name: Prepare non-indexed UI preview package
+        run: |
+          node scripts/prepare_staging_hosting.mjs
+          grep -F 'X-Robots-Tag: noindex, nofollow, noarchive' dist/_headers
+          grep -F 'Disallow: /' dist/robots.txt
+          grep -F '<title>Awaaz-e-Awam</title>' dist/index.html
+          grep -F 'Academic demonstration' dist/assets/*.js > /dev/null
+      - name: Archive UI preview only (no backend key, no deployment)
+        uses: actions/upload-artifact@v4
+        with:
+          name: awaaz-e-awam-ui-preview-not-connected
+          path: dist/
+          retention-days: 7
+          if-no-files-found: error
