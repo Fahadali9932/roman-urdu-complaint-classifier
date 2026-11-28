@@ -429,7 +429,13 @@ export class SupabaseComplaintService implements IComplaintService {
         p_user_id: session.user.id,
       });
       if (roleError) throw roleError;
-      if (isAdmin !== true) return [];
+      if (isAdmin !== true) {
+        const { data: isClearinghouseHead, error: headError } = await supabase.rpc('v16_staff_operational_access', {
+          p_user: session.user.id, p_department: 'kmc', p_required_role: 'head',
+        });
+        if (headError) throw headError;
+        if (isClearinghouseHead !== true) return [];
+      }
       const { data, error } = await supabase
         .from('complaints')
         .select(COMPLAINT_SELECT_QUERY)
