@@ -1,0 +1,46 @@
+name: V29.1 corrective regression (no deployment)
+on:
+  pull_request:
+    branches: [feature/v29-step3d-authenticated-portal-integration]
+  push:
+    branches: [fix/v29-1-verified-intake-and-qa]
+permissions:
+  contents: read
+jobs:
+  regression:
+    if: github.repository == 'Fahadali9932/roman-urdu-complaint-classifier'
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+      - name: Install locked dependencies
+        run: npm ci
+      - name: Verify TypeScript
+        run: npx tsc -b
+      - name: Verify frontend tests
+        if: success() || failure()
+        run: npx vitest run --fileParallelism=false
+      - name: Verify lint
+        if: success() || failure()
+        run: npm run lint
+      - name: Verify production build
+        if: success() || failure()
+        run: npm run build
+      - name: Verify QA script syntax
+        if: success() || failure()
+        run: |
+          node --check scripts/capture_step3d_responsive_qa.mjs
+          node --check scripts/verify_v29_step3d_portal_integration.mjs
+      - name: Verify Python regressions
+        if: success() || failure()
+        run: python3 -m unittest discover tests/v11
+      - name: Verify edge security fixtures
+        if: success() || failure()
+        run: |
+          node tests/edge/security-repair.mjs
+          node tests/edge/complaint-boundaries.mjs
