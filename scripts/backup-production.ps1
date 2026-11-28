@@ -28,6 +28,12 @@ try {
         $uri.UserInfo -match '\[YOUR[^\]]*\]' -or $uri.UserInfo.EndsWith(':')) {
         throw 'Expected a production Session pooler URL for this exact project on port 5432. No backup attempted.'
     }
+    if ($uri.Query -match '(?i)(?:[?&])sslmode=([^&]+)') {
+        if ($Matches[1] -notin @('require','verify-ca','verify-full')) { throw 'TLS is required for database backups.' }
+    } else {
+        $separator = if ($uri.Query) { '&' } else { '?' }
+        $url += $separator + 'sslmode=require'
+    }
     $stamp = Get-Date -Format 'yyyyMMdd-HHmmss'
     $folder = Join-Path $root ("production-" + $stamp)
     if (Test-Path $folder) { throw 'Backup directory already exists.' }
