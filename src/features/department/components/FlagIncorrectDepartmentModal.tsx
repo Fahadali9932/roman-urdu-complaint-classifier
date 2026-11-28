@@ -6,7 +6,7 @@ import {
   type DepartmentComplaintView,
   type DepartmentId,
 } from '../../../types';
-import { X, AlertTriangle, ShieldCheck, Loader2, Flag } from 'lucide-react';
+import { X, AlertTriangle, Loader2, Flag } from 'lucide-react';
 
 interface FlagIncorrectDepartmentModalProps {
   isOpen: boolean;
@@ -52,8 +52,9 @@ export const FlagIncorrectDepartmentModal: React.FC<FlagIncorrectDepartmentModal
     setError(null);
 
     try {
-      const staffName = session?.user?.name || `Staff Member (${currentDept.toUpperCase()})`;
-      const staffId = session?.userId || 'staff-session';
+      if (!session?.userId || !departmentId || !complaint.referenceNumber) throw new Error('A verified department session and complaint reference are required.');
+      const staffName = session.username || `Staff Member (${currentDept.toUpperCase()})`;
+      const staffId = session.userId;
 
       // 1. Add to AI Continuous Learning Review Queue
       await aiReviewService.flagComplaintForReview({
@@ -70,13 +71,14 @@ export const FlagIncorrectDepartmentModal: React.FC<FlagIncorrectDepartmentModal
 
       // 2. Transition complaint status to 'under_review'
       const updated = await complaintService.updateComplaintStatus(
-        complaint.id,
+        departmentId,
+        complaint.referenceNumber,
         'under_review',
         `Flagged as misclassified by ${currentDept.toUpperCase()} staff: ${flagReason.trim()}`,
-        staffName
       );
 
-      onFlagged(updated as DepartmentComplaintView);
+      if (!updated.success) throw new Error('Complaint status update failed.');
+      onFlagged(updated.complaint);
       onClose();
     } catch (err: unknown) {
       const msg = err instanceof Error ? err.message : 'Failed to flag complaint.';
