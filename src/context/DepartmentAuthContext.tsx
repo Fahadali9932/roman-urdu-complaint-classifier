@@ -17,10 +17,12 @@ export interface DepartmentAuthSession {
   userId?: string;
   email?: string;
   username?: string;
+  displayName?: string;
   role?: 'head' | 'officer';
   departmentId: DepartmentId;
   departmentName: string;
   departmentCode: string;
+  mustChangePassword?: boolean;
   authenticatedAt: string;
 }
 
@@ -60,6 +62,7 @@ export interface DepartmentAuthContextType {
   getMfaFactors: () => Promise<Array<{ id: string; friendlyName?: string }>>;
   cancelLoginFlow: () => Promise<void>;
   updateStaffPassword: (newPassword: string) => Promise<{ success: boolean; error?: string }>;
+  updateDisplayName?: (name: string) => Promise<{ success: boolean; error?: string }>;
   checkRevocationStatus: () => { authorized: boolean; reason?: string };
   signOut: () => void;
 }
@@ -455,6 +458,33 @@ export const DepartmentAuthProvider: React.FC<{ children: ReactNode }> = ({ chil
     return { success: true };
   };
 
+  const updateDisplayName = async (name: string): Promise<{ success: boolean; error?: string }> => {
+    const trimmed = name.trim();
+    if (trimmed.length > 50) {
+      return { success: false, error: 'Display name cannot exceed 50 characters.' };
+    }
+    setSession((prev) => {
+      if (!prev) return prev;
+      const next: DepartmentAuthSession = { ...prev, displayName: trimmed };
+      try {
+        if (typeof window !== 'undefined' && window.sessionStorage) {
+          sessionStorage.setItem(SESSION_STORAGE_KEY, JSON.stringify(next));
+        }
+        if (typeof window !== 'undefined' && window.localStorage && prev.userId) {
+          if (trimmed) {
+            localStorage.setItem(`awaaz_display_name_${prev.userId}`, trimmed);
+          } else {
+            localStorage.removeItem(`awaaz_display_name_${prev.userId}`);
+          }
+        }
+      } catch {
+        // Storage unavailable
+      }
+      return next;
+    });
+    return { success: true };
+  };
+
   const signOut = () => {
     setVerifiedIdentity(null);
     setIsCheckingSession(false);
@@ -490,6 +520,7 @@ export const DepartmentAuthProvider: React.FC<{ children: ReactNode }> = ({ chil
         getMfaFactors,
         cancelLoginFlow,
         updateStaffPassword,
+        updateDisplayName,
         checkRevocationStatus,
         signOut,
       }}

@@ -25,6 +25,67 @@ interface StoredCase extends IncidentCaseSummary {
   activity: CaseActivityEvent[];
 }
 
+export type HeadOverviewPeriod = 'today' | 'yesterday' | 'month' | 'year';
+export type ComplaintsDateFilter = 'all' | 'today' | 'yesterday' | 'month';
+
+export interface HeadPeriodOverview {
+  period: HeadOverviewPeriod;
+  totalActive: number;
+  newComplaints: number;
+  underReview: number;
+  inProgress: number;
+  awaitingVerification: number;
+}
+
+export interface HeadIndependentComplaintRow {
+  id: string;
+  referenceNumber: string;
+  heading: string;
+  sanitizedText: string;
+  factualSummary: string;
+  locality: string;
+  publicPlace: string;
+  district: string;
+  issueTypes: string[];
+  status: ComplaintStatus;
+  workOrderStatus?: 'assigned' | 'in_progress' | 'pending_review' | 'verified' | 'returned' | null;
+  workOrderId?: string | null;
+  assignedOfficerId?: string | null;
+  assignedOfficerName?: string | null;
+  submittedAt: string;
+  updatedAt: string;
+  priority: PriorityBand;
+  latitude?: number | null;
+  longitude?: number | null;
+  rawText?: string;
+  photoUrl?: string | null;
+}
+
+const PKT_OFFSET_MS = 5 * 60 * 60 * 1000;
+
+export function getPktPeriodBounds(period: HeadOverviewPeriod | ComplaintsDateFilter, nowMs = Date.now()): { startMs: number; endMs: number } {
+  if (period === 'all') {
+    return { startMs: 0, endMs: Number.MAX_SAFE_INTEGER };
+  }
+  // Asia/Karachi is fixed UTC+05:00 (no DST)
+  const pktNow = new Date(nowMs + PKT_OFFSET_MS);
+  const y = pktNow.getUTCFullYear();
+  const m = pktNow.getUTCMonth();
+  const d = pktNow.getUTCDate();
+
+  const todayStartUtc = Date.UTC(y, m, d, 0, 0, 0, 0) - PKT_OFFSET_MS;
+  if (period === 'today') {
+    return { startMs: todayStartUtc, endMs: nowMs };
+  }
+  if (period === 'yesterday') {
+    return { startMs: todayStartUtc - 86400000, endMs: todayStartUtc - 1 };
+  }
+  if (period === 'month') {
+    return { startMs: Date.UTC(y, m, 1, 0, 0, 0, 0) - PKT_OFFSET_MS, endMs: nowMs };
+  }
+  return { startMs: Date.UTC(y, 0, 1, 0, 0, 0, 0) - PKT_OFFSET_MS, endMs: nowMs };
+}
+
 export class CaseOperationsService implements ICaseOperationsService {
   private casesByDept: Map<DepartmentId, StoredCase[]> = new Map();
   private batchOperations: Map<string, BulkAcceptResult> = new Map();
@@ -43,6 +104,10 @@ export class CaseOperationsService implements ICaseOperationsService {
     this.batchOperations.clear();
     this.casesByDept.clear();
     if (this.demoAllowed()) this.seedAllDepartments();
+  }
+
+  public isDemonstrationWorkspace(): boolean {
+    return this.demoAllowed();
   }
 
   private seedAllDepartments() {
@@ -1352,6 +1417,181 @@ export class CaseOperationsService implements ICaseOperationsService {
       urgentCases,
       awaitingAcceptance,
     };
+  }
+
+  /**
+   * V16 4-metric overview for the Head of Department dashboard.
+   */
+  async getHeadPeriodOverview(
+    deptId: DepartmentId,
+    period: HeadOverviewPeriod = 'today',
+    orders: Array<{ id: string; anchor_complaint_id: string; officer_id: string; status: string }> = [],
+    orderLinksMap: Map<string, Array<{ complaint_id: string }>> = new Map()
+  ): Promise<HeadPeriodOverview> {
+    await this.syncWithSupabase(deptId);
+    const list = this.casesByDept.get(deptId) || [];
+    const { startMs, endMs } = getPktPeriodBounds(period);
+
+    const orderStatusByComplaint = new Map<string, string>();
+    for (const order of orders) {
+      orderStatusByComplaint.set(order.anchor_complaint_id, order.status);
+      const linked = orderLinksMap.get(order.id);
+      if (linked) {
+        for (const item of linked) {
+          orderStatusByComplaint.set(item.complaint_id, order.status);
+        }
+      }
+    }
+
+    let newComplaints = 0;
+    let underReview = 0;
+    let inProgress = 0;
+    let awaitingVerification = 0;
+
+    const seenIds = new Set<string>();
+
+    for (const item of list) {
+      const report = item.reports[0];
+      const complaintId = report?.complaintId || item.id;
+      if (seenIds.has(complaintId)) continue;
+
+      const status = report?.status || 'assigned';
+      if (status === 'resolved' || status === 'rejected' || item.workStatus === 'completed') {
+        continue;
+      }
+
+      const ts = new Date(item.firstReportedAt).getTime();
+      if (!Number.isFinite(ts) || ts < startMs || ts > endMs) continue;
+      seenIds.add(complaintId);
+
+      const woStatus = orderStatusByComplaint.get(complaintId);
+      if (woStatus === 'pending_review') {
+        awaitingVerification += 1;
+      } else if (
+        status === 'in_progress' ||
+        item.workStatus === 'in_progress' ||
+        woStatus === 'assigned' ||
+        woStatus === 'in_progress' ||
+        woStatus === 'returned'
+      ) {
+        inProgress += 1;
+      } else if (status === 'under_review' || status === 'accepted' || item.workStatus === 'accepted') {
+        underReview += 1;
+      } else {
+        newComplaints += 1;
+      }
+    }
+
+    return {
+      period,
+      totalActive: newComplaints + underReview + inProgress + awaitingVerification,
+      newComplaints,
+      underReview,
+      inProgress,
+      awaitingVerification,
+    };
+  }
+
+  /**
+   * V16 flat independent incoming & active complaint rows for Head triage and detail reading.
+   */
+  async listIndependentComplaintsForHead(
+    deptId: DepartmentId,
+    options: {
+      period?: ComplaintsDateFilter;
+      area?: string;
+      searchQuery?: string;
+      includeResolved?: boolean;
+      orders?: Array<{ id: string; anchor_complaint_id: string; officer_id: string; status: string }>;
+      orderLinksMap?: Map<string, Array<{ complaint_id: string }>>;
+      officerNames?: Map<string, string>;
+    } = {}
+  ): Promise<HeadIndependentComplaintRow[]> {
+    await this.syncWithSupabase(deptId);
+    const list = this.casesByDept.get(deptId) || [];
+    const period = options.period ?? 'today';
+    const { startMs, endMs } = getPktPeriodBounds(period);
+    const areaFilter = options.area && options.area !== 'All areas' ? options.area : null;
+    const query = (options.searchQuery || '').trim().toLowerCase();
+
+    const orderMetaByComplaint = new Map<string, { orderId: string; status: string; officerId: string }>();
+    for (const order of options.orders || []) {
+      orderMetaByComplaint.set(order.anchor_complaint_id, {
+        orderId: order.id,
+        status: order.status,
+        officerId: order.officer_id,
+      });
+      const linked = options.orderLinksMap?.get(order.id);
+      if (linked) {
+        for (const item of linked) {
+          orderMetaByComplaint.set(item.complaint_id, {
+            orderId: order.id,
+            status: order.status,
+            officerId: order.officer_id,
+          });
+        }
+      }
+    }
+
+    const seenIds = new Set<string>();
+    const rows: HeadIndependentComplaintRow[] = [];
+
+    for (const item of list) {
+      const report = item.reports[0];
+      const complaintId = report?.complaintId || item.id;
+      if (seenIds.has(complaintId)) continue;
+      seenIds.add(complaintId);
+
+      const status = report?.status || 'assigned';
+      if (!options.includeResolved && (status === 'resolved' || status === 'rejected' || item.workStatus === 'completed')) {
+        continue;
+      }
+
+      const ts = new Date(item.firstReportedAt).getTime();
+      if (period !== 'all' && (!Number.isFinite(ts) || ts < startMs || ts > endMs)) {
+        continue;
+      }
+
+      if (areaFilter && item.locality !== areaFilter) {
+        continue;
+      }
+
+      const ref = report?.referenceNumber || item.caseNumber;
+      const heading = item.title;
+      const sanitizedText = report?.sanitizedNarrativePreview || item.summary;
+      if (query) {
+        const haystack = `${heading} ${ref} ${item.locality} ${item.publicPlace}`.toLowerCase();
+        if (!haystack.includes(query)) continue;
+      }
+
+      const wo = orderMetaByComplaint.get(complaintId);
+      rows.push({
+        id: complaintId,
+        referenceNumber: ref,
+        heading,
+        sanitizedText,
+        factualSummary: item.summary,
+        locality: item.locality,
+        publicPlace: item.publicPlace,
+        district: item.district,
+        issueTypes: [item.issueSubtype],
+        status,
+        workOrderStatus: (wo?.status as HeadIndependentComplaintRow['workOrderStatus']) ?? null,
+        workOrderId: wo?.orderId ?? null,
+        assignedOfficerId: wo?.officerId ?? item.assignedStaffId,
+        assignedOfficerName: wo?.officerId ? options.officerNames?.get(wo.officerId) || null : null,
+        submittedAt: item.firstReportedAt,
+        updatedAt: item.lastReportedAt,
+        priority: item.priority,
+        latitude: (report as any)?.latitude ?? (item as any)?.latitude ?? null,
+        longitude: (report as any)?.longitude ?? (item as any)?.longitude ?? null,
+        rawText: (report as any)?.sanitizedNarrativePreview ?? item.summary,
+        photoUrl: (report as any)?.photoUrl ?? null,
+      });
+    }
+
+    rows.sort((a, b) => b.submittedAt.localeCompare(a.submittedAt));
+    return rows;
   }
 }
 

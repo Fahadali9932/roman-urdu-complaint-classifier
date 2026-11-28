@@ -12,8 +12,16 @@ let exact = 0, candidates = 0;
 for (const record of records) {
   const file = path.resolve(root, record.repo_path);
   if (!file.startsWith(root + path.sep)) throw new Error('Unsafe inventory path: ' + record.repo_path);
-  const bytes = fs.readFileSync(file);
-  const git = createHash('sha1').update(Buffer.from('blob ' + bytes.length + '\0')).update(bytes).digest('hex');
+  let bytes = fs.readFileSync(file);
+  let git = createHash('sha1').update(Buffer.from('blob ' + bytes.length + '\0')).update(bytes).digest('hex');
+  if (git !== record.git_blob_sha && bytes.includes(0x0d)) {
+    const normalized = Buffer.from(bytes.toString('utf8').replace(/\r\n/g, '\n'));
+    const normalizedGit = createHash('sha1').update(Buffer.from('blob ' + normalized.length + '\0')).update(normalized).digest('hex');
+    if (normalizedGit === record.git_blob_sha) {
+      bytes = normalized;
+      git = normalizedGit;
+    }
+  }
   if (git !== record.git_blob_sha) throw new Error('Git blob mismatch: ' + record.version);
   if (record.kind === 'metadata_only_candidate') {
     if (record.md5 !== null) throw new Error('Unexpected candidate checksum');
