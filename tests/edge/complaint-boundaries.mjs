@@ -49,46 +49,39 @@ const request = (body, token) => new Request('https://local.invalid', {
   method: 'POST', headers: token ? { authorization: 'Bearer ' + token } : {}, body: JSON.stringify(body),
 });
 const citizen = { role: 'citizen', id: 'test-user' };
-const staff = { ...citizen, role: 'department_staff' };
-const complaint = { id: 'case', status: 'resolved', assigned_department_id: 'kwsc' };
-const membership = { user_id: staff.id, department_id: 'kwsc', status: 'active' };
-const notice = { complaintId: complaint.id, newStatus: complaint.status };
-for (const [label, profile, member, status, expected] of [
-  ['citizen', citizen, membership, 'resolved', 403],
-  ['inactive staff', staff, { ...membership, status: 'revoked' }, 'resolved', 403],
-  ['other department', staff, { ...membership, department_id: 'ssgc' }, 'resolved', 404],
-  ['stale status', staff, membership, 'in_progress', 409],
+// V29.2: direct notification delivery is intentionally retired. The verified
+// database transaction, not a user request, owns the status and private outbox.
+// Any caller, including valid staff, must be unable to initiate provider delivery,
+// query private contacts, or inject arbitrary status/remarks through this endpoint.
+for (const [label, token, expected] of [
+  ['anonymous', undefined, 401],
+  ['citizen', 'citizen-session', 410],
+  ['inactive staff', 'inactive-staff-session', 410],
+  ['other department', 'foreign-staff-session', 410],
+  ['stale status', 'staff-session', 410],
+  ['matching staff', 'matching-staff-session', 410],
 ]) {
-  test('notification boundary for ' + label, async () => {
-    const db = database({ profiles: [profile], department_memberships: [member], complaints: [complaint] });
-    assert.equal((await notify(request({ ...notice, newStatus: status }, 'session'))).status, expected);
-    assert.ok(!db.reads.includes('complaint_citizen_private'));
-    assert.equal(db.writes.length, 0);
+  test('retired notification dispatch rejects ' + label + ' without private access', async (t) => {
+    const provider = t.mock.method(globalThis, 'fetch', async () => { throw Error('Provider must not be called'); });
+    const db = database({ profiles: [citizen], complaint_citizen_private: [{ complaint_id:'case', citizen_email:'fixture@example.invalid' }] });
+    const res = await notify(request({ complaintId:'case',newStatus:'resolved',note:'Untrusted draft remarks' }, token));
+    assert.equal(res.status,expected);
+    const payload=await res.json();
+    assert.equal(payload.recipientEmail,undefined);
+    if(expected===410) { assert.equal(payload.code,'OUTBOX_ONLY'); assert.equal(payload.delivered,false); }
+    assert.deepEqual(db.reads,[]);
+    assert.deepEqual(db.writes,[]);
+    assert.equal(provider.mock.callCount(),0);
   });
 }
-test('matching staff and recorded event can check delivery', async () => {
-  const db = database({ profiles: [staff], department_memberships: [membership], complaints: [complaint],
-    complaint_timeline_events: [{ complaint_id: 'case', id: 'recorded', status: 'resolved' }] });
-  const response = await notify(request(notice, 'session'));
-  assert.equal(response.status, 200);
-  assert.equal((await response.json()).delivered, false);
-  assert.ok(db.reads.includes('complaint_citizen_private'));
-});
-test('notification renders recorded remarks and escapes ordinary text in provider payload', async (t) => {
-  const sent = [];
-  t.mock.method(globalThis, 'fetch', async (_url, options) => {
-    sent.push(JSON.parse(options.body));
-    return new Response('{}', { status: 200 });
-  });
-  database({ profiles: [staff], department_memberships: [membership],
-    complaints: [{ ...complaint, reference_number: 'TEST-1', incident_district: 'Central', incident_locality: 'A & B' }],
-    complaint_timeline_events: [{ complaint_id: 'case', id: 'event', status: 'resolved', description: 'Work A & B finished' }],
-    complaint_citizen_private: [{ complaint_id: 'case', citizen_email: 'fixture@example.invalid', citizen_name: 'Fixture' }] });
-  const res = await notify(request({ ...notice, note: 'Draft remark' }, 'session'));
-  assert.equal(res.status, 200);
-  assert.equal(sent.length, 1);
-  assert.ok(sent[0].html.includes('Work A &amp; B finished'));
-  assert.ok(!sent[0].html.includes('Draft remark'));
+test('retired endpoint does not parse a malformed or oversized notification request',async(t)=>{
+  const provider=t.mock.method(globalThis,'fetch',async()=>{throw Error('Provider must not be called');});
+  const db=database({});
+  const res=await notify(new Request('https://local.invalid',{method:'POST',headers:{authorization:'Bearer any'},body:'not-json'}));
+  assert.equal(res.status,410);
+  assert.equal(provider.mock.callCount(),0);
+  assert.deepEqual(db.reads,[]);
+  assert.deepEqual(db.writes,[]);
 });
 const draft = { incidentDistrict: 'Central', incidentLocality: 'Nazimabad', incidentPublicLocation: 'Gali 1',
   citizenName: 'Test', citizenPhone: 'private fixture', residentialAddress: 'test address', description: 'gas leak ki boo aa rahi hai' };
