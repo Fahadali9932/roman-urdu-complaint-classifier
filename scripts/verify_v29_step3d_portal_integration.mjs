@@ -55,6 +55,8 @@ if (!files.length) {
 files.sort().reverse();
 const manifestPath = path.join(credDir, files[0]);
 const manifest = JSON.parse(fs.readFileSync(manifestPath, 'utf8'));
+if(manifest.staging!==STAGING || manifest.marker!=='awaaz-v25-step2-qa' || manifest.runId!=='f27d9f3f4d46') throw new Error('Unexpected QA manifest. Refusing all writes.');
+if(!process.argv.includes('--exclusive-qa-run') || !process.argv.includes('--reset-qa-mfa')) throw new Error('Explicit --exclusive-qa-run and --reset-qa-mfa required for disposable fixtures. Never run against real users.');
 console.log(`Loaded QA manifest: ${files[0]} (runId: ${manifest.runId})`);
 
 const envContent = fs.readFileSync('.env.local', 'utf8');
@@ -64,6 +66,7 @@ if (!anonKeyMatch) {
   process.exit(1);
 }
 const anonKey = anonKeyMatch[1].trim();
+if(envContent.match(/^VITE_SUPABASE_URL=(.*)$/m)?.[1].trim()!==STAGING)throw new Error('Wrong staging environment.');
 
 const stagingAdminPath = path.join(credDir, 'staging_admin.env');
 let serviceRoleKey = null;
@@ -100,13 +103,36 @@ async function completeMfa(client, role, department) {
   return await verifyStaffTotp(client, enrollment.factorId, code, role, department);
 }
 
+// Use distinct real, disposable test photographs supplied locally; never manufacture image bytes.
+const photoDir=path.resolve('.credentials','v29-qa-photos');
+const requiredPhotos=['intake-1','intake-2','intake-3','single-1-before','single-1-after','single-2-before','single-2-after','dual-kmc-before','dual-kmc-after','dual-kwsc-before','dual-kwsc-after'];
+const photoFiles=new Map();
+for(const name of requiredPhotos){
+ const bytes=fs.readFileSync(path.join(photoDir,name+'.jpg'));
+ if(bytes.length<128 || bytes.length>1024*1024 || bytes[0]!==255 || bytes[1]!==216 || bytes.at(-2)!==255 || bytes.at(-1)!==217)throw new Error('Invalid QA JPEG fixture: '+name);
+ photoFiles.set(name,bytes);
+}
+const uniqueHashes=new Set([...photoFiles.values()].map(bytes=>crypto.createHash('sha256').update(bytes).digest('hex')));
+if(uniqueHashes.size!==requiredPhotos.length)throw new Error('QA photographs must be distinct; duplicates can trigger evidence review.');
+let intakeIndex=0;
 function createSubmissionFormData(payload) {
-  const defaultJpeg = new Uint8Array([0xFF, 0xD8, 0xFF, 0xE0, 0x00, 0x10, 0x4A, 0x46, 0x49, 0x46, 0x00, 0x01, 0x01, 0x01, 0x00, 0x48, 0x00, 0x48, 0x00, 0x00, 0xFF, 0xD9]);
-  const photoBlob = new Blob([defaultJpeg], { type: 'image/jpeg' });
-  const fd = new FormData();
-  fd.append('payload', JSON.stringify(payload));
-  fd.append('photo', photoBlob, 'photo.jpg');
-  return fd;
+ const fd=new FormData();fd.append('payload',JSON.stringify(payload));
+ const name='intake-'+(++intakeIndex);
+ fd.append('photo',new Blob([photoFiles.get(name)],{type:'image/jpeg'}),name+'.jpg');
+ return fd;
+}
+const isDenied=(error,code,message)=>error?.code===code&&typeof error.message==='string'&&error.message.includes(message);
+async function uploadOfficerProof(client,order,verification,lat,lng,accuracy,prefix){
+ if(!order||!verification)throw new Error('Missing actual work order or verified location.');
+ const fd=new FormData();
+ for(const [key,value] of Object.entries({orderId:order,verificationId:verification,latitude:lat,longitude:lng,accuracy}))fd.append(key,String(value));
+ fd.append('beforePhoto',new Blob([photoFiles.get(prefix+'-before')],{type:'image/jpeg'}),'before.jpg');
+ fd.append('afterPhoto',new Blob([photoFiles.get(prefix+'-after')],{type:'image/jpeg'}),'after.jpg');
+ const {data,error}=await client.functions.invoke('upload-department-work-proof',{body:fd});
+ if(error)throw error;
+ if(data?.success!==true||!data.storagePath||!data.beforeStoragePath)throw new Error('Officer evidence upload did not complete.');
+ for(const name of [data.storagePath,data.beforeStoragePath])createdStoragePaths.add(name);
+ return data;
 }
 
 // Track created entities for safe cleanup
@@ -122,18 +148,26 @@ async function runStep3DVerification() {
   console.log('===============================================================\n');
 
   const adminClient = makeAdminClient();
+  if(!adminClient)throw new Error('Staging cleanup and fixture verification require local service-role credentials.');
+  for(const acc of manifest.accounts){
+    const {data,error}=await adminClient.auth.admin.getUserById(acc.id);
+    if(error||data?.user?.id!==acc.id||data.user.app_metadata?.qa_fixture!==manifest.marker||data.user.app_metadata?.qa_run!==manifest.runId)throw new Error('Unverified fixture identity; no MFA changes made.');
+  }
+  const runStarted=new Date().toISOString();
+  const qaIds=manifest.accounts.map(acc=>acc.id);
   // Clear any existing MFA factors for test accounts to ensure clean enrollment
   if (adminClient) {
     for (const acc of manifest.accounts) {
       if (acc.id) {
         try {
-          const { data } = await adminClient.auth.admin.mfa.listFactors({ userId: acc.id });
+          const { data,error } = await adminClient.auth.admin.mfa.listFactors({ userId: acc.id });
+          if(error)throw new Error('Could not enumerate QA MFA factors.');
           if (data?.factors?.length) {
             for (const f of data.factors) {
-              await adminClient.auth.admin.mfa.deleteFactor({ id: f.id, userId: acc.id });
+              const {error}=await adminClient.auth.admin.mfa.deleteFactor({id:f.id,userId:acc.id});if(error)throw new Error('QA MFA reset failed.');
             }
           }
-        } catch {}
+        } catch(e){throw new Error('QA fixture MFA reset failed.');}
       }
     }
   }
@@ -280,27 +314,27 @@ async function runStep3DVerification() {
     // Test 2: Verify Citizen Private Data Isolation (RLS Boundary)
     try {
       // Citizen A can read their own private contact details
-      const { data: privA } = await citizenA
+      const { data: privA,error:privAError } = await citizenA
         .from('complaint_citizen_private')
         .select('*')
         .eq('complaint_id', complaint1Id)
         .maybeSingle();
 
       // KMC Head attempts to query Citizen A's private contact details (must return null/0 rows)
-      const { data: privHead } = await kmcHead
+      const { data: privHead,error:privHeadError } = await kmcHead
         .from('complaint_citizen_private')
         .select('*')
         .eq('complaint_id', complaint1Id)
         .maybeSingle();
 
       // KMC Officer attempts to query Citizen A's private contact details (must return null/0 rows)
-      const { data: privOff } = await kmcOfficer
+      const { data: privOff,error:privOffError } = await kmcOfficer
         .from('complaint_citizen_private')
         .select('*')
         .eq('complaint_id', complaint1Id)
         .maybeSingle();
 
-      const rlsGuaranteed = Boolean(privA && !privHead && !privOff);
+      const rlsGuaranteed = Boolean(!privAError && !privHeadError && !privOffError && privA && !privHead && !privOff);
       logTest('1.2', 'Citizen private contact data protected by RLS boundary', rlsGuaranteed,
         `Owner readable: ${Boolean(privA)}, Staff hidden: Head=${Boolean(privHead)}, Officer=${Boolean(privOff)}`);
     } catch (err) {
@@ -355,10 +389,10 @@ async function runStep3DVerification() {
         p_idempotency_key: `v29-kwsc-denied-${complaint1Id.slice(0, 16)}`,
         p_expected_candidate_order_ids: [],
       });
-      logTest('1.4', 'Cross-department assignment denied to foreign department head', Boolean(error),
+      logTest('1.4', 'Cross-department assignment denied to foreign department head', isDenied(error,'42501','Complaint does not belong'),
         error ? `Rejected: ${error.message}` : 'Unexpectedly succeeded');
     } catch (err) {
-      logTest('1.4', 'Cross-department assignment denied to foreign department head', true, `Blocked: ${err.message}`);
+      logTest('1.4', 'Cross-department assignment denied to foreign department head', false, `Unexpected test exception: ${err.message}`);
     }
 
     // Test 5: KMC Officer starts work (v19_start_work_order) & 24h countdown
@@ -438,10 +472,10 @@ async function runStep3DVerification() {
         p_order: order1Id,
         p_approve: true,
       });
-      logTest('2.2', 'Foreign department head denied decision on other department extension', Boolean(error),
+      logTest('2.2', 'Foreign department head denied decision on other department extension', isDenied(error,'42501','Department head access required'),
         error ? `Correctly denied: ${error.message}` : 'Unexpectedly succeeded');
     } catch (err) {
-      logTest('2.2', 'Foreign department head denied decision on other department extension', true, `Blocked: ${err.message}`);
+      logTest('2.2', 'Foreign department head denied decision on other department extension', false, `Unexpected test exception: ${err.message}`);
     }
 
     // Test 9: KMC Head approves extension, synchronizing due_at and effective_deadline_at
@@ -555,35 +589,9 @@ async function runStep3DVerification() {
       logTest('3.1', 'Field officer GPS location verification verified within Karachi Metro bounds', false, err.message);
     }
 
-    // Test 13: Record verified completion proof metadata (v23_record_verified_proof)
-    const proofAfter1 = `work/kmc/${order1Id}/proof-after-1.jpg`;
-    const proofBefore1 = `work/kmc/${order1Id}/proof-before-1.jpg`;
-    createdStoragePaths.add(proofAfter1);
-    createdStoragePaths.add(proofBefore1);
-
-    const testJpegBytes = new Uint8Array([0xFF, 0xD8, 0xFF, 0xE0, 0x00, 0x10, 0x4A, 0x46, 0x49, 0x46, 0x00, 0x01, 0x01, 0x01, 0x00, 0x48, 0x00, 0x48, 0x00, 0x00, 0xFF, 0xD9]);
-
+    // Test 13: ordinary officer invokes hosted evidence endpoint; no service-role upload.
     try {
-      await adminClient.storage.from('department-work-proof-private').upload(proofAfter1, testJpegBytes, { contentType: 'image/jpeg', upsert: true });
-      await adminClient.storage.from('department-work-proof-private').upload(proofBefore1, testJpegBytes, { contentType: 'image/jpeg', upsert: true });
-    } catch {}
-
-    try {
-      const { data, error } = await adminClient.rpc('v23_record_verified_proof', {
-        p_order: order1Id,
-        p_officer: kmcOfficerId,
-        p_verification: verification1Id,
-        p_path: proofAfter1,
-        p_mime: 'image/jpeg',
-        p_bytes: testJpegBytes.length,
-        p_sha256: crypto.createHash('sha256').update(proofAfter1).digest('hex'),
-        p_before_path: proofBefore1,
-        p_before_mime: 'image/jpeg',
-        p_before_bytes: testJpegBytes.length,
-        p_before_sha256: crypto.createHash('sha256').update(proofBefore1).digest('hex'),
-      });
-      if (error) throw error;
-
+      const data=await uploadOfficerProof(kmcOfficer,order1Id,verification1Id,24.9056,67.0822,12.5,'single-1');
       const { data: orderRow } = await kmcOfficer
         .from('department_work_orders')
         .select('status')
@@ -638,11 +646,8 @@ async function runStep3DVerification() {
     // Test 15: Officer restarts work after correction: preserves correction deadline and requires fresh GPS
     let verification2Id = null;
     try {
-      // Age prior location verification to avoid 2-second rate limit
-      await adminClient
-        .from('v23_work_location_verifications')
-        .update({ created_at: new Date(Date.now() - 10000).toISOString() })
-        .eq('order_id', order1Id);
+      // Respect the actual server cooldown without mutating a verification record.
+      await new Promise(resolve=>setTimeout(resolve,2500));
 
       const { data: startData, error: startErr } = await kmcOfficer.rpc('v19_start_work_order', {
         p_order_id: order1Id,
@@ -670,32 +675,9 @@ async function runStep3DVerification() {
       logTest('3.4', 'Officer restarts work: preserves correction deadline and re-verifies physical GPS', false, err.message);
     }
 
-    // Test 16: Officer resubmits corrected proof
-    const proofAfter2 = `work/kmc/${order1Id}/proof-after-2.jpg`;
-    const proofBefore2 = `work/kmc/${order1Id}/proof-before-2.jpg`;
-    createdStoragePaths.add(proofAfter2);
-    createdStoragePaths.add(proofBefore2);
-
+    // Test 16: ordinary officer resubmits through hosted endpoint.
     try {
-      await adminClient.storage.from('department-work-proof-private').upload(proofAfter2, testJpegBytes, { contentType: 'image/jpeg', upsert: true });
-      await adminClient.storage.from('department-work-proof-private').upload(proofBefore2, testJpegBytes, { contentType: 'image/jpeg', upsert: true });
-    } catch {}
-
-    try {
-      const { data, error } = await adminClient.rpc('v23_record_verified_proof', {
-        p_order: order1Id,
-        p_officer: kmcOfficerId,
-        p_verification: verification2Id,
-        p_path: proofAfter2,
-        p_mime: 'image/jpeg',
-        p_bytes: testJpegBytes.length,
-        p_sha256: crypto.createHash('sha256').update(proofAfter2).digest('hex'),
-        p_before_path: proofBefore2,
-        p_before_mime: 'image/jpeg',
-        p_before_bytes: testJpegBytes.length,
-        p_before_sha256: crypto.createHash('sha256').update(proofBefore2).digest('hex'),
-      });
-      if (error) throw error;
+      const data=await uploadOfficerProof(kmcOfficer,order1Id,verification2Id,24.9056,67.0822,8,'single-2');
       logTest('3.5', 'Officer resubmits corrected field work proof to supervisor review', data?.success === true);
     } catch (err) {
       logTest('3.5', 'Officer resubmits corrected field work proof to supervisor review', false, err.message);
@@ -731,10 +713,10 @@ async function runStep3DVerification() {
         p_order: order1Id,
         p_nonresponse_reason: '',
       });
-      logTest('3.7', 'Premature closure denied before citizen confirmation or review window expiry', Boolean(error),
+      logTest('3.7', 'Premature closure denied before citizen confirmation or review window expiry', isDenied(error,'P0001','Await the 72-hour citizen review window'),
         error ? `Correctly prevented: ${error.message}` : 'Unexpectedly closed');
     } catch (err) {
-      logTest('3.7', 'Premature closure denied before citizen confirmation or review window expiry', true, `Blocked: ${err.message}`);
+      logTest('3.7', 'Premature closure denied before citizen confirmation or review window expiry', false, `Unexpected test exception: ${err.message}`);
     }
 
     // Test 19: Citizen A views approved proof & confirms resolution (v1318_citizen_feedback)
@@ -770,11 +752,11 @@ async function runStep3DVerification() {
         p_note_en: 'Bypassing verified closure attempt',
         p_note_ur: 'ٹیسٹ',
       });
-      const blocked = Boolean(error);
+      const blocked = isDenied(error,'42501','Use verified work-order closure');
       logTest('3.9', 'Direct legacy complaint resolution RPC denied (SQLSTATE 42501 bypass prevention)', blocked,
         error ? `Protected: ${error.message}` : 'Bypass succeeded');
     } catch (err) {
-      logTest('3.9', 'Direct legacy complaint resolution RPC denied (SQLSTATE 42501 bypass prevention)', true, `Protected: ${err.message}`);
+      logTest('3.9', 'Direct legacy complaint resolution RPC denied (SQLSTATE 42501 bypass prevention)', false, `Unexpected test exception: ${err.message}`);
     }
 
     // Test 21: Canonical verified closure (v1318_close_verified_order)
@@ -895,7 +877,7 @@ async function runStep3DVerification() {
     // Test 24: KMC completes its work order, KWSC remains in progress
     try {
       // KMC starts work
-      await kmcOfficer.rpc('v19_start_work_order', { p_order_id: kmcDualOrderId });
+      const started=await kmcOfficer.rpc('v19_start_work_order',{p_order_id:kmcDualOrderId});if(started.error||started.data?.success!==true)throw new Error('KMC start failed.');
       const { data: gpsData } = await kmcOfficer.rpc('v23_verify_work_location', {
         p_order_id: kmcDualOrderId,
         p_lat: 24.9080,
@@ -903,27 +885,9 @@ async function runStep3DVerification() {
         p_accuracy: 10.0,
         p_device_timestamp: new Date().toISOString(),
       });
-      const pAfter = `work/kmc/${kmcDualOrderId}/after.jpg`;
-      const pBefore = `work/kmc/${kmcDualOrderId}/before.jpg`;
-      createdStoragePaths.add(pAfter);
-      createdStoragePaths.add(pBefore);
-      await adminClient.storage.from('department-work-proof-private').upload(pAfter, testJpegBytes, { contentType: 'image/jpeg', upsert: true });
-      await adminClient.storage.from('department-work-proof-private').upload(pBefore, testJpegBytes, { contentType: 'image/jpeg', upsert: true });
-      await adminClient.rpc('v23_record_verified_proof', {
-        p_order: kmcDualOrderId,
-        p_officer: kmcOfficerId,
-        p_verification: gpsData?.verificationId,
-        p_path: pAfter,
-        p_mime: 'image/jpeg',
-        p_bytes: testJpegBytes.length,
-        p_sha256: crypto.createHash('sha256').update(pAfter).digest('hex'),
-        p_before_path: pBefore,
-        p_before_mime: 'image/jpeg',
-        p_before_bytes: testJpegBytes.length,
-        p_before_sha256: crypto.createHash('sha256').update(pBefore).digest('hex'),
-      });
+      await uploadOfficerProof(kmcOfficer,kmcDualOrderId,gpsData?.verificationId,24.9080,67.0850,10,'dual-kmc');
       // KMC Head approves resolution
-      await kmcHead.rpc('v19_approve_resolution', { p_order_id: kmcDualOrderId });
+      const approval=await kmcHead.rpc('v19_approve_resolution',{p_order_id:kmcDualOrderId});if(approval.error||approval.data?.success!==true)throw new Error('KMC approval failed.');
       // Citizen confirms KMC issue
       const { error: fErrKMC } = await citizenA.rpc('v1318_citizen_feedback', {
         p_order: kmcDualOrderId,
@@ -939,7 +903,7 @@ async function runStep3DVerification() {
         p_nonresponse_reason: '',
       });
 
-      const partialClosureDenied = Boolean(earlyCloseErr);
+      const partialClosureDenied = isDenied(earlyCloseErr,'P0001','Another assigned department has not verified');
       logTest('4.3', 'Parent complaint closure blocked while second department (KWSC) is incomplete', partialClosureDenied,
         earlyCloseErr ? `Blocked: ${earlyCloseErr.message}` : 'Premature closure permitted');
     } catch (err) {
@@ -949,7 +913,7 @@ async function runStep3DVerification() {
     // Test 25: Secondary Head (KWSC) cannot close parent complaint
     try {
       // KWSC completes its work order
-      await kwscOfficer.rpc('v19_start_work_order', { p_order_id: kwscDualOrderId });
+      const started=await kwscOfficer.rpc('v19_start_work_order',{p_order_id:kwscDualOrderId});if(started.error||started.data?.success!==true)throw new Error('KWSC start failed.');
       const { data: gpsData2 } = await kwscOfficer.rpc('v23_verify_work_location', {
         p_order_id: kwscDualOrderId,
         p_lat: 24.9080,
@@ -957,26 +921,8 @@ async function runStep3DVerification() {
         p_accuracy: 10.0,
         p_device_timestamp: new Date().toISOString(),
       });
-      const pAfterKWSC = `work/kwsc/${kwscDualOrderId}/after.jpg`;
-      const pBeforeKWSC = `work/kwsc/${kwscDualOrderId}/before.jpg`;
-      createdStoragePaths.add(pAfterKWSC);
-      createdStoragePaths.add(pBeforeKWSC);
-      await adminClient.storage.from('department-work-proof-private').upload(pAfterKWSC, testJpegBytes, { contentType: 'image/jpeg', upsert: true });
-      await adminClient.storage.from('department-work-proof-private').upload(pBeforeKWSC, testJpegBytes, { contentType: 'image/jpeg', upsert: true });
-      await adminClient.rpc('v23_record_verified_proof', {
-        p_order: kwscDualOrderId,
-        p_officer: kwscOfficerId,
-        p_verification: gpsData2?.verificationId,
-        p_path: pAfterKWSC,
-        p_mime: 'image/jpeg',
-        p_bytes: testJpegBytes.length,
-        p_sha256: crypto.createHash('sha256').update(pAfterKWSC).digest('hex'),
-        p_before_path: pBeforeKWSC,
-        p_before_mime: 'image/jpeg',
-        p_before_bytes: testJpegBytes.length,
-        p_before_sha256: crypto.createHash('sha256').update(pBeforeKWSC).digest('hex'),
-      });
-      await kwscHead.rpc('v19_approve_resolution', { p_order_id: kwscDualOrderId });
+      await uploadOfficerProof(kwscOfficer,kwscDualOrderId,gpsData2?.verificationId,24.9080,67.0850,10,'dual-kwsc');
+      const approval=await kwscHead.rpc('v19_approve_resolution',{p_order_id:kwscDualOrderId});if(approval.error||approval.data?.success!==true)throw new Error('KWSC approval failed.');
       const { error: fErrKWSC } = await citizenA.rpc('v1318_citizen_feedback', {
         p_order: kwscDualOrderId,
         p_complaint: dualComplaintId,
@@ -991,10 +937,10 @@ async function runStep3DVerification() {
         p_nonresponse_reason: '',
       });
 
-      logTest('4.4', 'Secondary department head cannot close shared parent complaint', Boolean(secCloseErr),
+      logTest('4.4', 'Secondary department head cannot close shared parent complaint', isDenied(secCloseErr,'P0001','closed by its primary department'),
         secCloseErr ? `Correctly denied: ${secCloseErr.message}` : 'Secondary head closed parent');
     } catch (err) {
-      logTest('4.4', 'Secondary department head cannot close shared parent complaint', true, `Denied: ${err.message}`);
+      logTest('4.4', 'Secondary department head cannot close shared parent complaint', false, `Unexpected test exception: ${err.message}`);
     }
 
     // Test 26: Primary Head (KMC) executes verified closure once both departments are completed
@@ -1092,59 +1038,42 @@ async function runStep3DVerification() {
     // =========================================================================
     // CLEANUP & ROLLBACK (0 RESIDUAL TEST RECORDS)
     // =========================================================================
-    console.log('\n--- Cleaning Up Staging Test Records ---');
-    if (adminClient) {
-      // Clean up storage objects
-      for (const p of createdStoragePaths) {
-        try {
-          await adminClient.storage.from('department-work-proof-private').remove([p]);
-        } catch {}
-      }
-
-      // Clean up warnings
-      for (const w of createdWarningIds) {
-        try {
-          await adminClient.from('officer_warnings').delete().eq('id', w);
-        } catch {}
-      }
-
-      // Clean up work orders (and related ranking events, deadline history, verifications)
-      for (const o of createdOrderIds) {
-        try {
-          await adminClient.from('officer_ranking_events').delete().eq('order_id', o);
-          await adminClient.from('work_order_deadline_history').delete().eq('order_id', o);
-          await adminClient.from('department_work_feedback').delete().eq('order_id', o);
-          await adminClient.from('department_work_evidence').delete().eq('order_id', o);
-          await adminClient.from('department_work_order_reports').delete().eq('order_id', o);
-          await adminClient.from('v23_work_location_verifications').delete().eq('order_id', o);
-          await adminClient.from('department_work_events').delete().eq('order_id', o);
-          await adminClient.from('department_work_orders').delete().eq('id', o);
-        } catch {}
-      }
-
-      // Clean up complaints (and related issues, timeline events, private details, geo points, evidence)
-      for (const c of createdComplaintIds) {
-        try {
-          await adminClient.from('complaint_evidence').delete().eq('complaint_id', c);
-          await adminClient.from('complaint_geo_points').delete().eq('complaint_id', c);
-          await adminClient.from('complaint_issues').delete().eq('complaint_id', c);
-          await adminClient.from('complaint_timeline_events').delete().eq('complaint_id', c);
-          await adminClient.from('complaint_citizen_private').delete().eq('complaint_id', c);
-          await adminClient.from('complaint_notification_outbox').delete().eq('complaint_id', c);
-          await adminClient.from('complaints').delete().eq('id', c);
-        } catch {}
-      }
-
-      // Clean up test notifications
-      try {
-        await adminClient.from('staff_notifications').delete().like('title', '%Extension%');
-        await adminClient.from('staff_notifications').delete().like('title', '%Correction%');
-        await adminClient.from('staff_notifications').delete().like('title', '%Resolution%');
-        await adminClient.from('staff_notifications').delete().like('title', '%Supervisory%');
-      } catch {}
-
-      console.log(`Cleaned up ${createdComplaintIds.size} complaints, ${createdOrderIds.size} orders, ${createdStoragePaths.size} storage objects.`);
+    console.log('\n--- Cleaning Up Exact Staging Test Records ---');
+    const cleanupErrors=[];
+    const checked=async(label,operation)=>{try{const r=await operation;if(r.error)throw r.error;return r.data;}catch(e){cleanupErrors.push(label);return null;}};
+    const removeFile=async(bucket,name)=>{
+      const removed=await checked('storage removal '+bucket,adminClient.storage.from(bucket).remove([name]));
+      if(removed===null)return;
+      const slash=name.lastIndexOf('/');const parent=name.slice(0,slash),base=name.slice(slash+1);
+      const remaining=await checked('storage verification '+bucket,adminClient.storage.from(bucket).list(parent,{search:base,limit:100}));
+      if(!remaining||remaining.some(x=>x.name===base))cleanupErrors.push('storage object remains '+bucket);
+    };
+    for(const name of createdStoragePaths)await removeFile('department-work-proof-private',name);
+    for(const w of createdWarningIds)await checked('warning cleanup',adminClient.from('officer_warnings').delete().eq('id',w));
+    for(const o of createdOrderIds){
+      for(const table of ['officer_ranking_events','work_order_deadline_history','department_work_feedback','department_work_evidence','department_work_order_reports','v23_work_location_verifications','department_work_events'])await checked(table+' cleanup',adminClient.from(table).delete().eq('order_id',o));
+      await checked('work order cleanup',adminClient.from('department_work_orders').delete().eq('id',o));
     }
+    for(const id of createdComplaintIds){
+      const evidence=await checked('intake evidence lookup',adminClient.from('complaint_evidence').select('storage_path').eq('complaint_id',id));
+      if(evidence===null)continue; // do not lose the only mapping to a physical file
+      const before=cleanupErrors.length;
+      for(const row of evidence){
+        if(!/^intake\/[0-9a-f-]{36}\.(jpg|png|webp)$/i.test(row.storage_path)){cleanupErrors.push('unexpected intake path');continue;}
+        await removeFile('complaint-evidence-private',row.storage_path);
+      }
+      if(cleanupErrors.length!==before)continue;
+      for(const table of ['complaint_evidence','complaint_geo_points','complaint_issues','complaint_timeline_events','complaint_citizen_private','complaint_notification_outbox'])await checked(table+' cleanup',adminClient.from(table).delete().eq('complaint_id',id));
+      await checked('complaint cleanup',adminClient.from('complaints').delete().eq('id',id));
+    }
+    // Notifications lack a work-order foreign key. With explicit exclusive-QA-run authorization,
+    // select only newly created notifications addressed to independently verified QA identities.
+    // Delete the exact selected IDs; never use a title or cross-user wildcard.
+    const notifications=await checked('QA notification selection',adminClient.from('staff_notifications').select('id,user_id').in('user_id',qaIds).gte('created_at',runStarted));
+    for(const notification of notifications??[])await checked('QA notification cleanup',adminClient.from('staff_notifications').delete().eq('id',notification.id).eq('user_id',notification.user_id));
+    for(const id of createdComplaintIds){const rows=await checked('complaint absence check',adminClient.from('complaints').select('id').eq('id',id));if(!rows||rows.length)cleanupErrors.push('complaint remains');}
+    for(const id of createdOrderIds){const rows=await checked('work order absence check',adminClient.from('department_work_orders').select('id').eq('id',id));if(!rows||rows.length)cleanupErrors.push('work order remains');}
+    logTest('cleanup','Exact QA cleanup independently checked',cleanupErrors.length===0,cleanupErrors.length?cleanupErrors.join('; '):'No tracked rows or files remain');
   }
 
   // Summary

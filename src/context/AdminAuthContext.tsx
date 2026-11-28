@@ -14,6 +14,7 @@ import {
 export interface AdminAuthContextType {
   adminSession: AdminSession | null;
   isAuthenticated: boolean;
+  isCheckingSession?: boolean;
   loginFlowState: StaffLoginState | null;
   signIn: (email: string, password: string) => Promise<{
     success: boolean;
@@ -34,60 +35,57 @@ export interface AdminAuthContextType {
 }
 
 export const AdminAuthContext = createContext<AdminAuthContextType | undefined>(undefined);
+const demoAllowed = () => import.meta.env.DEV || import.meta.env.MODE === 'test';
 
 export const AdminAuthProvider: React.FC<{ children: ReactNode }> = ({ children }) => {
   const [adminSession, setAdminSession] = useState<AdminSession | null>(() => {
-    return staffAuthService.getCurrentAdminSession();
+    return !isSupabaseConfigured() && demoAllowed() ? staffAuthService.getCurrentAdminSession() : null;
   });
   const [loginFlowState, setLoginFlowState] = useState<StaffLoginState | null>(null);
+  const [isCheckingSession, setIsCheckingSession] = useState(isSupabaseConfigured());
 
-  // Re-verify admin session on load / token refresh
+  // Recover only a genuine Supabase session, never an admin object from sessionStorage.
+  // The citizen and department providers share this client, so a non-admin identity
+  // is not signed out here; it is simply not an authorized administrator.
   useEffect(() => {
     if (!isSupabaseConfigured() || !supabase) {
-      const current = staffAuthService.getCurrentAdminSession();
-      if (current?.userId !== adminSession?.userId) {
-        setAdminSession(current);
-      }
+      setIsCheckingSession(false);
       return;
     }
-
     let active = true;
+    let sequence = 0;
     const reverify = async () => {
-      if (!adminSession?.userId) return;
+      const run = ++sequence;
+      setIsCheckingSession(true);
       try {
+        const {data,error} = await supabase!.auth.getUser();
+        if (error || !data.user) throw new Error('No authenticated identity.');
         const result = await verifyStaffSession(supabase!, 'main_admin');
-        if (result.state !== 'ready' && active) {
-          signOut();
+        if (!active || run !== sequence) return;
+        if (result.state !== 'ready' || result.userId !== data.user.id) {
+          setAdminSession(null);
+          return;
         }
+        setAdminSession({userId: result.userId, email: data.user.email || '',
+          fullName: 'Main Administrator', role: 'main_admin', authenticatedAt: new Date().toISOString()});
       } catch {
-        if (active) {
-          signOut();
-        }
+        if (active && run === sequence) setAdminSession(null);
+      } finally {
+        if (active && run === sequence) setIsCheckingSession(false);
       }
     };
-
-    if (adminSession?.userId) {
-      void reverify();
-    }
-
-    const { data: listener } = supabase.auth.onAuthStateChange((event, s) => {
-      if (event === 'SIGNED_OUT' || !s) {
-        if (active) {
-          setAdminSession(null);
-          setLoginFlowState(null);
-        }
-      } else if (event === 'TOKEN_REFRESHED' || event === 'SIGNED_IN') {
-        setTimeout(() => {
-          if (active) void reverify();
-        }, 0);
+    void reverify();
+    const {data:listener}=supabase.auth.onAuthStateChange((event,s)=>{
+      if(event==='SIGNED_OUT'||(!s&&event==='INITIAL_SESSION')){
+        ++sequence;
+        if(active){setAdminSession(null);setLoginFlowState(null);setIsCheckingSession(false);}
+      }else if(event==='SIGNED_IN'||event==='TOKEN_REFRESHED'||event==='USER_UPDATED'){
+        setIsCheckingSession(true);
+        setTimeout(()=>{if(active)void reverify();},0);
       }
     });
-
-    return () => {
-      active = false;
-      listener.subscription.unsubscribe();
-    };
-  }, [adminSession?.userId]);
+    return()=>{active=false;listener.subscription.unsubscribe();};
+  },[]);
 
   const signIn = async (email: string, password: string) => {
     if (isSupabaseConfigured() && supabase) {
@@ -122,7 +120,8 @@ export const AdminAuthProvider: React.FC<{ children: ReactNode }> = ({ children 
       }
     }
 
-    // Offline / test adapter
+    // Never grant mock administrator access to an unconfigured production build.
+    if (!demoAllowed()) return { success: false, status: 'error' as const, error: 'Authentication service unavailable.' };
     const res = await staffAuthService.signInMainAdmin(email, password);
     if (res.success && res.session) {
       setAdminSession(res.session);
@@ -140,7 +139,7 @@ export const AdminAuthProvider: React.FC<{ children: ReactNode }> = ({ children 
         if (state.state === 'ready') {
           const session: AdminSession = {
             userId: state.userId,
-            email: 'admin@karachi.gov.pk',
+            email: (await supabase.auth.getUser()).data.user?.email || '',
             fullName: 'Main Administrator',
             role: 'main_admin',
             authenticatedAt: new Date().toISOString(),
@@ -159,7 +158,7 @@ export const AdminAuthProvider: React.FC<{ children: ReactNode }> = ({ children 
     }
 
     // Offline mock
-    if (/^\d{6}$/.test(code.trim())) {
+    if (demoAllowed() && /^\d{6}$/.test(code.trim())) {
       const readyState: StaffLoginState = {
         state: 'ready',
         userId: adminSession?.userId || 'mock-admin',
@@ -205,13 +204,15 @@ export const AdminAuthProvider: React.FC<{ children: ReactNode }> = ({ children 
     staffAuthService.signOutAdmin();
     setAdminSession(null);
     setLoginFlowState(null);
+    setIsCheckingSession(false);
   };
 
   return (
     <AdminAuthContext.Provider
       value={{
         adminSession,
-        isAuthenticated: Boolean(adminSession && adminSession.role === 'main_admin'),
+        isAuthenticated: Boolean(adminSession && adminSession.role === 'main_admin' && !isCheckingSession && (isSupabaseConfigured() || demoAllowed())),
+        isCheckingSession,
         loginFlowState,
         signIn,
         submitMfaCode,
@@ -229,6 +230,7 @@ export const AdminAuthProvider: React.FC<{ children: ReactNode }> = ({ children 
 export const useAdminAuth = (): AdminAuthContextType => {
   const context = useContext(AdminAuthContext);
   if (!context) {
+    if (isSupabaseConfigured() || !demoAllowed()) throw new Error('AdminAuthProvider is required for live administrator access.');
     return {
       adminSession: staffAuthService.getCurrentAdminSession(),
       isAuthenticated: Boolean(staffAuthService.getCurrentAdminSession()?.role === 'main_admin'),

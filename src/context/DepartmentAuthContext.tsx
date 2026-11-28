@@ -29,6 +29,7 @@ export interface DepartmentAuthContextType {
   departmentMeta: Department | null;
   availableDepartments: Department[];
   isAuthenticated: boolean;
+  isCheckingSession?: boolean;
   session: DepartmentAuthSession | null;
   loginFlowState: StaffLoginState | null;
   signIn: (deptId: DepartmentId, accessKey?: string) => { success: boolean; error?: string };
@@ -73,6 +74,8 @@ const VALID_DEPARTMENT_IDS: DepartmentId[] = [
 ];
 
 const SESSION_STORAGE_KEY = 'awaaz_department_auth_session_v1';
+const liveIdentityKey = (s: DepartmentAuthSession | null): string | null => s?.userId && s.role && s.departmentId ? `${s.userId}|${s.role}|${s.departmentId}` : null;
+const demoAllowed = () => import.meta.env.DEV || import.meta.env.MODE === 'test';
 
 export const DepartmentAuthContext = createContext<DepartmentAuthContextType | undefined>(
   undefined
@@ -97,79 +100,77 @@ export const DepartmentAuthProvider: React.FC<{ children: ReactNode }> = ({ chil
   });
 
   const [loginFlowState, setLoginFlowState] = useState<StaffLoginState | null>(null);
+  const [verifiedIdentity, setVerifiedIdentity] = useState<string | null>(null);
+  const [isCheckingSession, setIsCheckingSession] = useState(Boolean(isSupabaseConfigured() && liveIdentityKey(session)));
 
-  // Server-side identity re-verification on load, token refresh, and auth state changes
+  // Storage is only a navigation hint. Never expose it as live authorization.
   useEffect(() => {
     if (!isSupabaseConfigured() || !supabase) {
-      if (session?.userId) {
-        const access = staffAuthService.checkCurrentStaffAccess(session.userId);
-        if (!access.authorized && access.status === 'revoked') {
-          signOut();
-        }
-      }
+      setIsCheckingSession(false);
       return;
     }
-
     let active = true;
-
+    let sequence = 0;
+    const candidateKey = liveIdentityKey(session);
+    const clearHint = () => {
+      if (!active) return;
+      setVerifiedIdentity(null);
+      setSession(null);
+      setIsCheckingSession(false);
+      try { sessionStorage.removeItem(SESSION_STORAGE_KEY); } catch {}
+    };
     const reverify = async () => {
-      if (!session?.userId || !session?.departmentId) return;
+      const run = ++sequence;
+      if (!candidateKey || !session?.role || !session.userId) {
+        clearHint();
+        return;
+      }
+      setIsCheckingSession(true);
       try {
-        const result = await verifyStaffSession(
-          supabase!,
-          session.role || 'head',
-          session.departmentId
-        );
-        if (result.state !== 'ready' && active) {
-          signOut();
+        const result = await verifyStaffSession(supabase!, session.role, session.departmentId);
+        if (!active || run !== sequence) return;
+        if (result.state !== 'ready' || result.userId !== session.userId ||
+            result.role !== session.role || result.department !== session.departmentId) {
+          clearHint(); // Never sign out an unrelated citizen/admin account from this provider.
+          return;
         }
+        setVerifiedIdentity(candidateKey);
+        setIsCheckingSession(false);
       } catch {
-        if (active) {
-          signOut();
-        }
+        if (active && run === sequence) clearHint();
       }
     };
-
-    if (session?.userId && session?.departmentId) {
-      void reverify();
-    }
-
-    const { data: listener } = supabase.auth.onAuthStateChange((event, s) => {
-      if (event === 'SIGNED_OUT' || !s) {
-        if (active) {
-          setSession(null);
-          setLoginFlowState(null);
-          try {
-            sessionStorage.removeItem(SESSION_STORAGE_KEY);
-          } catch {}
-        }
-      } else if (event === 'TOKEN_REFRESHED' || event === 'SIGNED_IN') {
-        // Schedule outside synchronous callback
-        setTimeout(() => {
-          if (active) void reverify();
-        }, 0);
+    if (candidateKey) void reverify();
+    else { setVerifiedIdentity(null); setIsCheckingSession(false); }
+    const { data: listener } = supabase.auth.onAuthStateChange((event, authSession) => {
+      if (event === 'SIGNED_OUT' || (!authSession && event === 'INITIAL_SESSION')) {
+        ++sequence;
+        clearHint();
+        setLoginFlowState(null);
+      } else if (candidateKey && (event === 'SIGNED_IN' || event === 'TOKEN_REFRESHED' || event === 'USER_UPDATED')) {
+        // Defer Supabase calls outside the synchronous callback.
+        setIsCheckingSession(true);
+        setTimeout(() => { if (active) void reverify(); }, 0);
       }
     });
-
-    return () => {
-      active = false;
-      listener.subscription.unsubscribe();
-    };
+    return () => { active = false; listener.subscription.unsubscribe(); };
   }, [session?.userId, session?.departmentId, session?.role]);
 
   const availableDepartments: Department[] = VALID_DEPARTMENT_IDS.map(
     (id) => KARACHI_DEPARTMENTS[id]
   ).filter(Boolean);
 
-  const departmentId: DepartmentId | null = session ? session.departmentId : null;
+  const isAuthenticated = Boolean(session && session.departmentId && (isSupabaseConfigured()
+    ? liveIdentityKey(session) && verifiedIdentity === liveIdentityKey(session) && !isCheckingSession
+    : demoAllowed()));
+  const departmentId: DepartmentId | null = isAuthenticated && session ? session.departmentId : null;
   const departmentMeta: Department | null =
     departmentId && KARACHI_DEPARTMENTS[departmentId]
       ? KARACHI_DEPARTMENTS[departmentId]
       : null;
 
-  const isAuthenticated = Boolean(session && session.departmentId);
-
   const checkRevocationStatus = (): { authorized: boolean; reason?: string } => {
+    if (isSupabaseConfigured()) return { authorized: isAuthenticated };
     if (!session?.userId) {
       return { authorized: isAuthenticated };
     }
@@ -182,6 +183,7 @@ export const DepartmentAuthProvider: React.FC<{ children: ReactNode }> = ({ chil
   };
 
   const signIn = (deptId: DepartmentId, _accessKey?: string): { success: boolean; error?: string } => {
+    if (isSupabaseConfigured() || !demoAllowed()) return { success: false, error: 'Use verified staff credentials and MFA.' };
     if (!VALID_DEPARTMENT_IDS.includes(deptId)) {
       return { success: false, error: 'Invalid department identifier.' };
     }
@@ -244,6 +246,8 @@ export const DepartmentAuthProvider: React.FC<{ children: ReactNode }> = ({ chil
             authenticatedAt: new Date().toISOString(),
           };
 
+          setVerifiedIdentity(liveIdentityKey(newSession));
+          setIsCheckingSession(false);
           setSession(newSession);
           try {
             if (typeof window !== 'undefined' && window.sessionStorage) {
@@ -274,7 +278,8 @@ export const DepartmentAuthProvider: React.FC<{ children: ReactNode }> = ({ chil
       }
     }
 
-    // 2. Offline / Mock Mode for Unit Tests and Prototype Demonstration
+    // Demo adapters are restricted to development/test builds.
+    if (!demoAllowed()) return { success: false, status: 'not_found', error: 'Authentication service unavailable.' };
     let res = await staffAuthService.signInDepartmentStaffWithUsername(
       identifier,
       passwordAttempt,
@@ -362,6 +367,8 @@ export const DepartmentAuthProvider: React.FC<{ children: ReactNode }> = ({ chil
             authenticatedAt: new Date().toISOString(),
           };
 
+          setVerifiedIdentity(liveIdentityKey(newSession));
+          setIsCheckingSession(false);
           setSession(newSession);
           try {
             if (typeof window !== 'undefined' && window.sessionStorage) {
@@ -382,7 +389,7 @@ export const DepartmentAuthProvider: React.FC<{ children: ReactNode }> = ({ chil
       }
     }
 
-    if (/^\d{6}$/.test(code.trim())) {
+    if (demoAllowed() && /^\d{6}$/.test(code.trim())) {
       const readyState: StaffLoginState = {
         state: 'ready',
         userId: session?.userId || 'mock-id',
@@ -449,6 +456,8 @@ export const DepartmentAuthProvider: React.FC<{ children: ReactNode }> = ({ chil
   };
 
   const signOut = () => {
+    setVerifiedIdentity(null);
+    setIsCheckingSession(false);
     setSession(null);
     setLoginFlowState(null);
     if (isSupabaseConfigured() && supabase) {
@@ -471,7 +480,8 @@ export const DepartmentAuthProvider: React.FC<{ children: ReactNode }> = ({ chil
         departmentMeta,
         availableDepartments,
         isAuthenticated,
-        session,
+        isCheckingSession,
+        session: isAuthenticated ? session : null,
         loginFlowState,
         signIn,
         signInWithCredentials,

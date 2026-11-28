@@ -1,0 +1,97 @@
+name: V29.1 corrective regression (no deployment)
+on:
+  pull_request:
+    branches: [feature/v29-step3d-authenticated-portal-integration]
+  push:
+    branches: [fix/v29-1-verified-intake-and-qa]
+permissions:
+  contents: read
+concurrency:
+  group: v29-corrective-${{ github.ref }}
+  cancel-in-progress: true
+jobs:
+  regression:
+    if: github.repository == 'Fahadali9932/roman-urdu-complaint-classifier'
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+      - name: Install locked dependencies
+        run: npm ci
+      - name: Verify TypeScript
+        run: npx tsc -b
+      - name: Verify frontend tests
+        if: success() || failure()
+        run: npx vitest run --fileParallelism=false
+      - name: Verify lint
+        if: success() || failure()
+        run: npm run lint
+      - name: Verify production build
+        if: success() || failure()
+        run: npm run build
+      - name: Verify staging static hosting package (no deployment)
+        if: success() || failure()
+        run: node scripts/prepare_staging_hosting.mjs
+      - name: Verify QA script syntax
+        if: success() || failure()
+        run: |
+          node --check scripts/capture_step3d_responsive_qa.mjs
+          node --check scripts/verify_v29_step3d_portal_integration.mjs
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Install frozen QA dependencies
+        run: python -m pip install --disable-pip-version-check -r requirements-qa.txt
+      - name: Verify frozen classifier files and holdouts
+        if: success() || failure()
+        run: node scripts/verify_frozen_classifier_artifacts.mjs
+      - name: Verify Python regressions
+        if: success() || failure()
+        run: python -m unittest discover tests/v11
+      - name: Reproduce frozen 2,000-case benchmark and 50-case safety suite
+        if: success() || failure()
+        env:
+          V13_5_REPORT_PATH: ${{ runner.temp }}/v13_5_reproduced.json
+        run: |
+          node scripts/verify_frozen_classifier_artifacts.mjs
+          npm exec --yes --package=tsx@4.20.6 -- tsx tools/ai_factory/v13_5_evaluator.mjs
+          node scripts/verify_frozen_classifier_artifacts.mjs
+          node scripts/compare_v13_5_benchmark.mjs "$V13_5_REPORT_PATH"
+      - name: Verify baseline edge security fixtures
+        if: success() || failure()
+        run: node tests/edge/security-repair.mjs
+  intake-contracts:
+    if: github.repository == 'Fahadali9932/roman-urdu-complaint-classifier'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+      - name: Verify immutable artifacts
+        run: node scripts/verify_frozen_classifier_artifacts.mjs
+      - name: Verify guard and actual intake edge contracts
+        run: node --test tests/edge/v30-1-routing-guard.mjs tests/edge/complaint-boundaries.mjs
+  candidate-safety:
+    if: github.repository == 'Fahadali9932/roman-urdu-complaint-classifier'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+      - name: Verify immutable artifacts
+        run: node scripts/verify_frozen_classifier_artifacts.mjs
+      - name: Evaluate review-only guard on immutable holdouts
+        run: npm exec --yes --package=tsx@4.20.6 -- tsx scripts/evaluate_v30_1_routing_guard.mjs

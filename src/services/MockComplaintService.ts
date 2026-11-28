@@ -415,8 +415,18 @@ export class MockComplaintService implements IComplaintService {
    * Retrieves uncertain complaints awaiting classification review.
    * Scoped to authorized clearinghouse reviewers.
    */
+  private hasMockClearinghouseAccess(): boolean {
+    // This is a development/test adapter only. The live service uses authenticated RPCs.
+    if (import.meta.env.MODE !== 'test' && !import.meta.env.DEV) return false;
+    try {
+      const session = JSON.parse(sessionStorage.getItem('awaaz_department_auth_session_v1') || 'null');
+      return Boolean(session?.userId && session.role === 'head' && session.departmentId === 'kmc');
+    } catch { return false; }
+  }
+
   async getReviewQueueComplaints(): Promise<DepartmentComplaintView[]> {
-    return []; // This department mock has no authenticated administrator.
+    if (!this.hasMockClearinghouseAccess()) return [];
+    return this.complaints.filter(c => c.status === 'under_review').map(c => this.toDepartmentView(c));
   }
 
   /**
@@ -566,11 +576,41 @@ export class MockComplaintService implements IComplaintService {
    * Reviews an uncertain complaint and assigns it to a confirmed department.
    */
   async reviewAndAssignComplaint(
-    _complaintId: string,
-    _targetDepartmentId: DepartmentId,
-    _reviewNotes?: string
+    complaintId: string,
+    targetDepartmentId: DepartmentId,
+    reviewNotes?: string
   ): Promise<{ success: boolean; complaint?: DepartmentComplaintView; error?: string }> {
-    return { success: false, error: 'Administrator required for classification review.' };
+    if (!this.hasMockClearinghouseAccess()) return { success: false, error: 'Authorized clearinghouse reviewer required.' };
+    const found = this.complaints.find(c => c.id === complaintId);
+    const target = KARACHI_DEPARTMENTS[targetDepartmentId];
+    if (!found || found.status !== 'under_review' || !target) return { success: false, error: 'Invalid review assignment.' };
+    const now = new Date().toISOString();
+    found.assignedDepartmentId = targetDepartmentId;
+    found.assignedDepartmentIds = [targetDepartmentId];
+    found.assignedDepartmentName = target.name;
+    found.isMultiLabel = false;
+    found.status = 'assigned';
+    found.updatedAt = now;
+    const issues = found.issues ?? [];
+    if (!issues.some(i => i.departmentId === targetDepartmentId)) {
+      const targetIssue: ComplaintIssue = {
+        id: 'review-' + found.id + '-' + targetDepartmentId, complaintId: found.id,
+        departmentId: targetDepartmentId, departmentName: target.name,
+        issueType: 'classification_review_assignment', confidence: found.predictionConfidence ?? 0,
+        status: 'assigned', updatedAt: now,
+      };
+      issues.push(targetIssue);
+    }
+    for (const issue of issues) {
+      issue.status = issue.departmentId === targetDepartmentId ? 'assigned' : 'rejected';
+      issue.updatedAt = now;
+    }
+    found.issues = issues;
+    found.timeline.push({id: 'review-' + Date.now(), status: 'assigned', title: 'Classification Reviewed & Department Assigned',
+      titleUrdu: 'درجہ بندی کا جائزہ مکمل اور محکمہ تفویض', description: 'Complaint reviewed by authorized clearinghouse head.' + (reviewNotes ? ' ' + reviewNotes.trim() : ''),
+      descriptionUrdu: 'متعلقہ محکمے کو شکایت تفویض کر دی گئی۔', timestamp: now, actorRole: 'department_officer', departmentCode: 'KMC'});
+    this.persistToStorage();
+    return {success: true, complaint: this.toDepartmentView(found)};
   }
 
   /**

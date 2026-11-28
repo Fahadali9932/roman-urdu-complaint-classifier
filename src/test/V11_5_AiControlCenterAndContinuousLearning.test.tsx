@@ -258,12 +258,17 @@ describe('AWAAZ-E-AWAM — Phase V11.5 AI Control Center & Continuous Learning S
         timeline: [],
       };
 
+      sessionStorage.setItem('awaaz_department_auth_session_v1', JSON.stringify({
+        userId: 'staff-kmc-qa', username: 'qa-head', role: 'head',
+        departmentId: 'kmc', departmentName: 'KMC', departmentCode: 'KMC',
+        authenticatedAt: new Date().toISOString(),
+      }));
       const handleFlagged = vi.fn();
       const handleClose = vi.fn();
 
-      vi.spyOn(complaintService, 'updateComplaintStatus').mockResolvedValueOnce({
-        ...mockComplaint,
-        status: 'under_review',
+      const update = vi.spyOn(complaintService, 'updateComplaintStatus').mockResolvedValueOnce({
+        success: true,
+        complaint: { ...mockComplaint, status: 'under_review' },
       });
 
       render(
@@ -289,7 +294,8 @@ describe('AWAAZ-E-AWAM — Phase V11.5 AI Control Center & Continuous Learning S
       fireEvent.click(submitBtn);
 
       await waitFor(() => {
-        expect(handleFlagged).toHaveBeenCalled();
+        expect(update).toHaveBeenCalledWith('kmc', 'AA-2026-777888', 'under_review', expect.any(String));
+        expect(handleFlagged).toHaveBeenCalledWith(expect.objectContaining({ status: 'under_review' }));
         expect(handleClose).toHaveBeenCalled();
       });
     });

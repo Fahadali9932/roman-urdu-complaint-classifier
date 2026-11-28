@@ -1,6 +1,5 @@
 import React, { useState, useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { useLanguage } from '../../../context/LanguageContext';
 import { useAdminAuth } from '../../../context/AdminAuthContext';
 import { AdminHeader } from '../../auth/components/AdminHeader';
 import {
@@ -15,13 +14,9 @@ import type { DepartmentId } from '../../../types';
 import {
   Cpu,
   Activity,
-  CheckCircle2,
-  AlertTriangle,
   Play,
   Square,
   HardDrive,
-  Clock,
-  RotateCcw,
   Download,
   ShieldCheck,
   HelpCircle,
@@ -29,7 +24,6 @@ import {
   FileCheck,
   TrendingUp,
   Terminal,
-  Filter,
 } from 'lucide-react';
 
 const DEPARTMENTS: { id: DepartmentId; name: string }[] = [
@@ -42,7 +36,6 @@ const DEPARTMENTS: { id: DepartmentId; name: string }[] = [
 ];
 
 export const AiControlCenterPage: React.FC = () => {
-  const { language } = useLanguage();
   const { isAuthenticated, adminSession } = useAdminAuth();
   const navigate = useNavigate();
 

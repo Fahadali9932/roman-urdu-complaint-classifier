@@ -28,14 +28,21 @@ interface StoredCase extends IncidentCaseSummary {
 export class CaseOperationsService implements ICaseOperationsService {
   private casesByDept: Map<DepartmentId, StoredCase[]> = new Map();
   private batchOperations: Map<string, BulkAcceptResult> = new Map();
+  private liveUserId: string | null = null;
+
+  private demoAllowed(): boolean {
+    return !isSupabaseConfigured() && (import.meta.env.DEV || import.meta.env.MODE === 'test');
+  }
 
   constructor() {
-    this.seedAllDepartments();
+    this.casesByDept.clear();
+    if (this.demoAllowed()) this.seedAllDepartments();
   }
 
   public resetToDefault(): void {
     this.batchOperations.clear();
-    this.seedAllDepartments();
+    this.casesByDept.clear();
+    if (this.demoAllowed()) this.seedAllDepartments();
   }
 
   private seedAllDepartments() {
@@ -812,165 +819,82 @@ export class CaseOperationsService implements ICaseOperationsService {
     return result;
   }
 
-  private isCorridorMatch(placeA: string, placeB: string): boolean {
-    if (!placeA || !placeB) return false;
-    const a = placeA.trim().toLowerCase();
-    const b = placeB.trim().toLowerCase();
-    if (a === b) return true;
-
-    const stopWords = new Set([
-      'near', 'at', 'in', 'on', 'the', 'karachi', 'road', 'street', 'block',
-      'phase', 'sector', 'main', 'opposite', 'behind', 'beside', 'front',
-      'area', 'ke', 'samne', 'pass', 'crossing', 'flyover', 'corridor',
-      'roundabout', 'chowk', 'signal', 'lane', 'gate',
-      'gulshan', 'iqbal', 'korangi', 'gulberg', 'nazimabad', 'north',
-      'saddar', 'clifton', 'pechs', 'district', 'east', 'west', 'central',
-      'south', 'malir', 'keamari'
-    ]);
-    const getTokens = (s: string) =>
-      s
-        .replace(/[^a-z0-9\s]/g, ' ')
-        .split(/\s+/)
-        .filter((w) => w.length > 2 && !stopWords.has(w));
-
-    const tokensA = getTokens(a);
-    const tokensB = getTokens(b);
-    if (tokensA.length === 0 || tokensB.length === 0) return false;
-
-    return tokensA.some((t) => tokensB.includes(t));
+  // Never mix fixture cases, inferred clusters, or a previous user's records
+  // with the current RLS-scoped operational snapshot.
+  private async requireLiveIdentity(): Promise<string> {
+    if (!supabase || !isSupabaseConfigured()) throw new Error('Live service unavailable.');
+    const {data, error} = await supabase.auth.getUser();
+    if (error || !data.user) {
+      this.casesByDept.clear();
+      this.batchOperations.clear();
+      this.liveUserId = null;
+      throw new Error('An authenticated staff session is required.');
+    }
+    if (this.liveUserId !== data.user.id) {
+      this.casesByDept.clear();
+      this.batchOperations.clear();
+      this.liveUserId = data.user.id;
+    }
+    return data.user.id;
   }
 
   private async syncWithSupabase(deptId: DepartmentId): Promise<void> {
-    if (!isSupabaseConfigured() || !supabase) return;
-    try {
-      const { data, error } = await supabase
-        .from('complaints')
-        .select('*')
-        .or(`assigned_department_id.eq.${deptId},predicted_department_id.eq.${deptId}`);
-
-      if (error || !data || !Array.isArray(data)) return;
-
-      const list = this.casesByDept.get(deptId) || [];
-      const existingRefMap = new Map<string, { caseItem: StoredCase; report: CaseReportRow }>();
-      for (const c of list) {
-        for (const r of c.reports) {
-          existingRefMap.set(r.referenceNumber, { caseItem: c, report: r });
-          existingRefMap.set(r.complaintId, { caseItem: c, report: r });
-        }
-      }
-
-      for (const row of data) {
-        const ref = row.reference_number || row.id;
-        const mapped = existingRefMap.get(ref);
-        if (mapped) {
-          mapped.report.status = row.status || mapped.report.status;
-          mapped.report.updatedAt = row.updated_at || mapped.report.updatedAt;
-          const reports = mapped.caseItem.reports;
-          mapped.caseItem.pendingAcceptanceCount = reports.filter(
-            (r) => r.status === 'assigned' || r.status === 'submitted'
-          ).length;
-          if (reports.every((r) => r.status === 'resolved' || r.status === 'rejected')) {
-            mapped.caseItem.workStatus = 'completed';
-          } else if (reports.some((r) => r.status === 'in_progress')) {
-            mapped.caseItem.workStatus = 'in_progress';
-          } else if (reports.some((r) => r.status === 'accepted')) {
-            mapped.caseItem.workStatus = 'accepted';
-          } else {
-            mapped.caseItem.workStatus = 'needs_acceptance';
-          }
-        } else {
-          const newReport: CaseReportRow = {
-            complaintId: row.id,
-            referenceNumber: row.reference_number || `KHI-2026-${row.id.slice(0, 8).toUpperCase()}`,
-            submittedAt: row.created_at || new Date().toISOString(),
-            updatedAt: row.updated_at || new Date().toISOString(),
-            status: row.status || 'assigned',
-            sanitizedNarrativePreview:
-              row.sanitized_description || row.description || 'Public complaint',
-            publicLocation: row.incident_public_location || row.incident_locality || 'Karachi',
-            linkState: 'linked',
-            linkMethod: 'auto_asset',
-            uniquePersonId: row.citizen_id ? `citizen-${row.citizen_id.slice(0, 8)}` : `guest-${row.id.slice(0, 8)}`,
-          };
-
-          const locality = row.incident_locality || 'General';
-          const rowPlace = row.incident_public_location || '';
-
-          // Match against active cases: must match department, not completed, matching locality, AND matching corridor/landmark
-          const targetCase = list.find((c) => {
-            if (c.workStatus === 'completed') return false;
-            if (c.locality.trim().toLowerCase() !== locality.trim().toLowerCase()) return false;
-            if (!rowPlace) return false;
-            return this.isCorridorMatch(c.publicPlace, rowPlace);
-          });
-
-          if (targetCase) {
-            targetCase.reports.unshift(newReport);
-            targetCase.linkedReportCount = targetCase.reports.length;
-            const uniqueReporters = new Set(targetCase.reports.map((r) => r.uniquePersonId));
-            targetCase.uniqueReporterCount = uniqueReporters.size;
-            targetCase.pendingAcceptanceCount = targetCase.reports.filter(
-              (r) => r.status === 'assigned' || r.status === 'submitted'
-            ).length;
-            if (newReport.submittedAt > targetCase.lastReportedAt) {
-              targetCase.lastReportedAt = newReport.submittedAt;
-            }
-          } else {
-            let caseNum = `C-${(row.reference_number || row.id).slice(-4).toUpperCase()}`;
-            if (list.some((c) => c.id === caseNum)) {
-              caseNum = `C-${row.id.replace(/-/g, '').slice(0, 4).toUpperCase()}`;
-            }
-
-            let initialStatus: 'needs_acceptance' | 'accepted' | 'in_progress' | 'completed' = 'needs_acceptance';
-            if (row.status === 'accepted') initialStatus = 'accepted';
-            else if (row.status === 'in_progress') initialStatus = 'in_progress';
-            else if (row.status === 'resolved' || row.status === 'rejected') initialStatus = 'completed';
-
-            const newCase: StoredCase = {
-              id: caseNum,
-              caseNumber: caseNum,
-              departmentId: deptId,
-              title: row.generated_heading || row.title || 'Citizen Public Report',
-              issueFamily: 'Municipal Infrastructure',
-              issueSubtype: row.predicted_department_id || 'General',
-              publicPlace: row.incident_public_location || locality,
-              district: row.incident_district || 'District East',
-              locality: locality,
-              workStatus: initialStatus,
-              linkedReportCount: 1,
-              uniqueReporterCount: 1,
-              pendingAcceptanceCount: (row.status === 'assigned' || row.status === 'submitted') ? 1 : 0,
-              priority: (row.manual_priority as any) || 'normal',
-              priorityReason: row.manual_priority_reason || 'Live submission received from citizen portal.',
-              firstReportedAt: row.created_at || new Date().toISOString(),
-              lastReportedAt: row.created_at || new Date().toISOString(),
-              oldestPendingAt: row.created_at || new Date().toISOString(),
-              ageDays: 0,
-              assignedStaffId: null,
-              assignedStaffLabel: 'Unassigned',
-              summary: row.factual_summary || row.description || 'Live citizen complaint',
-              version: 1,
-              reports: [newReport],
-              activity: [
-                {
-                  id: `act-live-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`,
-                  caseId: caseNum,
-                  eventType: 'created',
-                  label: 'Complaint submitted',
-                  detail: `Citizen submitted live complaint ${newReport.referenceNumber}.`,
-                  actorLabel: 'Citizen Portal',
-                  createdAt: row.created_at || new Date().toISOString(),
-                  formattedWhen: 'Just now',
-                },
-              ],
-            };
-            list.unshift(newCase);
-          }
-        }
-      }
-    } catch {
-      // Non-blocking sync failure
+    if (this.demoAllowed()) return;
+    this.casesByDept.delete(deptId);
+    if (!supabase || !isSupabaseConfigured()) return;
+    const actor = await this.requireLiveIdentity();
+    const allowed = ['kmc','kwsc','kelectric','ssgc','sswmb','sbca'];
+    if (!allowed.includes(deptId)) throw new Error('Invalid department scope.');
+    const [complaintResult, orderResult, linkResult] = await Promise.all([
+      supabase.from('complaints')
+        .select('id,reference_number,assigned_department_id,assigned_department_ids,generated_heading,title,sanitized_description,factual_summary,incident_public_location,incident_locality,incident_district,status,manual_priority,manual_priority_reason,created_at,updated_at')
+        .or(`assigned_department_id.eq.${deptId},assigned_department_ids.cs.{${deptId}}`)
+        .eq('is_demonstration', false).order('created_at', {ascending:false}),
+      supabase.from('department_work_orders').select('id,anchor_complaint_id,officer_id,status').eq('department_id',deptId),
+      supabase.from('department_work_order_reports').select('order_id,complaint_id').eq('department_id',deptId),
+    ]);
+    if (complaintResult.error || orderResult.error || linkResult.error) {
+      throw new Error('Live work queue could not be loaded. No cached or demonstration records were substituted.');
     }
+    if ((await this.requireLiveIdentity()) !== actor) throw new Error('Staff session changed. Reload the work queue.');
+    const orders = new Map((orderResult.data || []).map(row => [row.id,row]));
+    const linked = new Map((linkResult.data || []).map(row => [row.complaint_id, row.order_id]));
+    const rows: StoredCase[] = (complaintResult.data || []).map(row => {
+      const order = orders.get(linked.get(row.id)) ?? (orderResult.data || []).find(o => o.anchor_complaint_id === row.id);
+      const pending = row.status === 'assigned' && row.assigned_department_id === deptId && !order;
+      const finished = row.status === 'resolved' || row.status === 'rejected' || order?.status === 'verified';
+      const workStatus = finished ? 'completed' : order?.status === 'in_progress' || order?.status === 'pending_review' || row.status === 'in_progress' ? 'in_progress' : row.status === 'accepted' || order?.status === 'assigned' ? 'accepted' : row.status === 'under_review' || order?.status === 'returned' ? 'on_hold' : 'needs_acceptance';
+      const priority = (['critical','high','normal','low'].includes(row.manual_priority) ? row.manual_priority : 'normal') as PriorityBand;
+      const report: CaseReportRow = {
+        complaintId: row.id, referenceNumber: row.reference_number, status: row.status,
+        submittedAt: row.created_at, updatedAt: row.updated_at,
+        sanitizedNarrativePreview: row.sanitized_description || '',
+        publicLocation: row.incident_public_location || null, linkState: order ? 'linked' : 'suggested',
+      };
+      return {
+        id: row.id, caseNumber: row.reference_number, departmentId: deptId,
+        title: row.generated_heading || row.title || 'Citizen complaint',
+        issueFamily: 'Municipal complaint', issueSubtype: deptId,
+        publicPlace: row.incident_public_location || '', district: row.incident_district || '', locality: row.incident_locality || '',
+        workStatus, linkedReportCount: 1, uniqueReporterCount: 1, pendingAcceptanceCount: pending ? 1 : 0,
+        priority, priorityReason: row.manual_priority_reason || 'No recorded manual priority adjustment.',
+        firstReportedAt: row.created_at, lastReportedAt: row.updated_at,
+        oldestPendingAt: pending ? row.created_at : null,
+        ageDays: Math.max(0,Math.floor((Date.now()-new Date(row.created_at).getTime())/86400000)),
+        assignedStaffId: order?.officer_id || null, assignedStaffLabel: order?.officer_id ? 'Assigned officer' : 'Unassigned',
+        summary: row.factual_summary || row.sanitized_description || '', version: 1,
+        reports: [report], activity: [],
+      };
+    });
+    this.casesByDept.set(deptId,rows);
+  }
+
+  private async refreshLiveCase(caseId: string): Promise<void> {
+    if (this.demoAllowed()) return;
+    if (!supabase || !isSupabaseConfigured()) { this.casesByDept.clear(); return; }
+    await this.requireLiveIdentity();
+    const department = [...this.casesByDept.entries()].find(([,rows]) => rows.some(r => r.id === caseId || r.caseNumber === caseId))?.[0];
+    if (department) await this.syncWithSupabase(department);
   }
 
   // --- API IMPLEMENTATION ---
@@ -996,7 +920,7 @@ export class CaseOperationsService implements ICaseOperationsService {
         return false;
       if (
         filter.savedView === 'mine' &&
-        !c.assignedStaffLabel.toLowerCase().includes('team')
+        !(this.demoAllowed() ? c.assignedStaffLabel.toLowerCase().includes('team') : c.assignedStaffId === this.liveUserId)
       )
         return false;
 
@@ -1115,6 +1039,7 @@ export class CaseOperationsService implements ICaseOperationsService {
   }
 
   async getCaseDetail(caseId: string): Promise<IncidentCaseSummary | null> {
+    await this.refreshLiveCase(caseId);
     for (const list of this.casesByDept.values()) {
       const found = list.find((c) => c.id === caseId || c.caseNumber === caseId);
       if (found) return found;
@@ -1128,6 +1053,7 @@ export class CaseOperationsService implements ICaseOperationsService {
     page = 0,
     pageSize = 10
   ): Promise<CursorPage<CaseReportRow>> {
+    await this.refreshLiveCase(caseId);
     let found: StoredCase | undefined;
     for (const list of this.casesByDept.values()) {
       found = list.find((c) => c.id === caseId || c.caseNumber === caseId);
@@ -1172,6 +1098,7 @@ export class CaseOperationsService implements ICaseOperationsService {
   }
 
   async listCaseActivity(caseId: string): Promise<CaseActivityEvent[]> {
+    await this.refreshLiveCase(caseId);
     for (const list of this.casesByDept.values()) {
       const found = list.find((c) => c.id === caseId || c.caseNumber === caseId);
       if (found) return [...found.activity].reverse();
@@ -1235,6 +1162,7 @@ export class CaseOperationsService implements ICaseOperationsService {
   }
 
   async previewBulkAcceptance(caseId: string): Promise<BulkAcceptPreview> {
+    await this.refreshLiveCase(caseId);
     let found: StoredCase | undefined;
     for (const list of this.casesByDept.values()) {
       found = list.find((c) => c.id === caseId || c.caseNumber === caseId);
@@ -1245,9 +1173,9 @@ export class CaseOperationsService implements ICaseOperationsService {
       throw new Error(`Incident case ${caseId} not found.`);
     }
 
-    const eligible = found.reports.filter(
+    const eligible = this.demoAllowed() ? found.reports.filter(
       (r) => r.status === 'assigned' || r.status === 'submitted'
-    ).length;
+    ).length : found.pendingAcceptanceCount;
 
     const byExcludedStatus: Partial<Record<ComplaintStatus, number>> = {};
     found.reports.forEach((r) => {
@@ -1273,6 +1201,16 @@ export class CaseOperationsService implements ICaseOperationsService {
     caseId: string,
     idempotencyKey: string
   ): Promise<BulkAcceptResult> {
+    if (!this.demoAllowed()) {
+      if (!supabase || !isSupabaseConfigured()) throw new Error('Live service unavailable.');
+      await this.refreshLiveCase(caseId);
+      const found = [...this.casesByDept.values()].flat().find(c => c.id === caseId || c.caseNumber === caseId);
+      if (!found || found.reports.length !== 1 || found.pendingAcceptanceCount !== 1) throw new Error('Only an eligible individually assigned complaint may be accepted.');
+      const {data,error} = await supabase.rpc('staff_accept_department_report_batch', {p_department_id:found.departmentId,p_complaint_ids:[found.reports[0].complaintId],p_idempotency_key:idempotencyKey});
+      if (error || !data?.success || data.acceptedCount !== 1) throw new Error(error?.message || 'Acceptance was not confirmed by the server.');
+      await this.syncWithSupabase(found.departmentId);
+      return {operationId:data.operationId,idempotentReplay:!!data.idempotentReplay,caseId:found.id,caseVersion:found.version,totalLinked:1,accepted:1,skippedIneligible:0,completedAt:data.executedAt};
+    }
     const opKey = `${caseId}:${idempotencyKey}`;
     const cached = this.batchOperations.get(opKey);
     if (cached) {
@@ -1347,28 +1285,6 @@ export class CaseOperationsService implements ICaseOperationsService {
     };
 
     this.batchOperations.set(opKey, result);
-
-    // Persist status updates to Supabase complaints if configured
-    if (isSupabaseConfigured() && supabase) {
-      const acceptedReports = found.reports.filter((r) => r.status === 'accepted');
-      for (const r of acceptedReports) {
-        supabase.rpc('staff_update_complaint_status', {
-          p_complaint_id: r.complaintId,
-          p_new_status: 'accepted',
-          p_title_en: 'Complaint Accepted by Department',
-          p_title_ur: 'شکایت محکمہ نے قبول کر لی',
-          p_note_en: `Acknowledged in batch operation under incident case ${found.caseNumber}.`,
-          p_note_ur: `شکایت کو کیس نمبر ${found.caseNumber} کے تحت کارروائی کے لیے منظور کر لیا گیا ہے۔`,
-        }).then(({ error }) => {
-          if (error && supabase) {
-            void supabase
-              .from('complaints')
-              .update({ status: 'accepted', updated_at: new Date().toISOString() })
-              .eq('id', r.complaintId);
-          }
-        });
-      }
-    }
 
     return result;
   }

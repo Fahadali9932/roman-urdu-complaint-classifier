@@ -23,7 +23,7 @@ interface ComplaintDetailViewProps {
   onQuickStatusUpdate?: (newStatus: ComplaintStatus) => void;
   onBackToList?: () => void;
   onOpenReviewModal?: () => void;
-  onOverridePriority?: (refNumber: string, newPriority: PriorityLevel, reason: string) => void;
+  onOverridePriority?: (refNumber: string, newPriority: PriorityLevel, reason: string) => void | Promise<void>;
   onComplaintUpdated?: (updated: DepartmentComplaintView) => void;
 }
 
@@ -615,11 +615,8 @@ export const ComplaintDetailView: React.FC<ComplaintDetailViewProps> = ({
         <PriorityOverrideModal
           referenceNumber={complaint.referenceNumber}
           currentEval={priorityEval}
-          onSaveOverride={(newPriority: PriorityLevel, reason: string) => {
-            if (onOverridePriority) {
-              onOverridePriority(complaint.referenceNumber, newPriority, reason);
-            }
-            setIsOverrideModalOpen(false);
+          onSaveOverride={async (newPriority: PriorityLevel, reason: string) => {
+            if (onOverridePriority) await onOverridePriority(complaint.referenceNumber, newPriority, reason);
           }}
           onClose={() => setIsOverrideModalOpen(false)}
         />

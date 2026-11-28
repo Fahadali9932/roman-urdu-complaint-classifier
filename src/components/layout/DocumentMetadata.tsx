@@ -31,6 +31,7 @@ export const DocumentMetadata: React.FC = () => {
 
   useEffect(() => {
     const metadata = getPortalMetadata(pathname, citizenOrigin);
+    document.title = metadata.title;
     setMeta('name', 'description', metadata.description);
     setMeta('name', 'robots', metadata.robots);
     setMeta('property', 'og:title', metadata.title);

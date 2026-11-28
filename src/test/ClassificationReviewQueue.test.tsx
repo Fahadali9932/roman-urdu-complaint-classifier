@@ -37,6 +37,7 @@ describe('AWAAZ-E-AWAM — Staff Classification Review Queue & Routing', () => {
     if (target) {
       target.status = 'under_review';
       target.assignedDepartmentId = undefined;
+      target.assignedDepartmentIds = [];
     }
 
     // Sign in as roads-01
@@ -45,6 +46,7 @@ describe('AWAAZ-E-AWAM — Staff Classification Review Queue & Routing', () => {
       JSON.stringify({
         userId: 'staff-roads-01',
         username: 'roads-01',
+        role: 'head',
         departmentId: 'kmc',
         departmentName: 'Karachi Metropolitan Corporation (KMC / DMCs)',
         departmentCode: 'KMC',
@@ -89,6 +91,7 @@ describe('AWAAZ-E-AWAM — Staff Classification Review Queue & Routing', () => {
     if (target) {
       target.status = 'under_review';
       target.assignedDepartmentId = undefined;
+      target.assignedDepartmentIds = [];
     }
 
     // Sign in as roads-01
@@ -97,6 +100,7 @@ describe('AWAAZ-E-AWAM — Staff Classification Review Queue & Routing', () => {
       JSON.stringify({
         userId: 'staff-roads-01',
         username: 'roads-01',
+        role: 'head',
         departmentId: 'kmc',
         departmentName: 'Karachi Metropolitan Corporation (KMC / DMCs)',
         departmentCode: 'KMC',
@@ -152,6 +156,20 @@ describe('AWAAZ-E-AWAM — Staff Classification Review Queue & Routing', () => {
     await waitFor(() => {
       expect(screen.getByText('Accept Complaint')).toBeInTheDocument();
     });
+  });
+
+  it('does not expose the mock clearinghouse queue to an ordinary officer or unauthenticated caller', async () => {
+    const result = await mockService.submitComplaint({
+      citizenName:'QA', citizenPhone:'03000000000', residentialAddress:'QA', district:'East',
+      locality:'QA', publicLocation:'QA', title:'Unclear issue', description:'Masla hai pareshani hai help chahiye jaldi',
+    });
+    const rows = await mockService.getComplaints();
+    const item = rows.find(c => c.referenceNumber === result.referenceNumber)!;
+    item.status = 'under_review';
+    expect(await mockService.getReviewQueueComplaints()).toEqual([]);
+    sessionStorage.setItem(SESSION_STORAGE_KEY, JSON.stringify({userId:'qa-officer', role:'officer', departmentId:'kmc'}));
+    expect(await mockService.getReviewQueueComplaints()).toEqual([]);
+    expect((await mockService.reviewAndAssignComplaint(item.id,'kmc')).success).toBe(false);
   });
 
   it('verifies LocalSupabaseAdapter staffReviewAndAssignComplaint RPC behavior', () => {

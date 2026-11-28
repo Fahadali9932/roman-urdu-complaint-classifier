@@ -41,6 +41,21 @@ vi.mock('../lib/supabase', () => ({
   isSupabaseConfigured: () => true,
 }));
 
+// Test-only evidence fixtures: the live service must never create its own photo or GPS.
+const qaPhoto = () => new File([new Uint8Array([255,216,255,224,255,217])], 'qa.jpg', { type: 'image/jpeg' });
+const fillIncidentEvidence = (container: HTMLElement) => {
+  fireEvent.change(container.querySelector('#incidentLatitude')!, { target: { value: '24.86' } });
+  fireEvent.change(container.querySelector('#incidentLongitude')!, { target: { value: '67.01' } });
+  fireEvent.click(screen.getByRole('checkbox', { name: /I confirm this is the actual incident location/ }));
+  fireEvent.change(container.querySelector('#incidentPhoto')!, { target: { files: [qaPhoto()] } });
+};
+const multipartPayload = (body: unknown) => {
+  expect(body).toBeInstanceOf(FormData);
+  const form = body as FormData;
+  expect(form.get('photo')).toBeInstanceOf(Blob);
+  return JSON.parse(String(form.get('payload')));
+};
+
 describe('PHASE V13.0 — REAL CITIZEN SUBMISSION & V11 INTEGRATION', () => {
   beforeEach(() => {
     vi.clearAllMocks();
@@ -78,6 +93,9 @@ describe('PHASE V13.0 — REAL CITIZEN SUBMISSION & V11 INTEGRATION', () => {
         district: 'District East',
         locality: 'Gulshan-e-Iqbal',
         publicLocation: 'Block 7 Main Market',
+        incidentLatitude: 24.86,
+        incidentLongitude: 67.01,
+        photo: qaPhoto(),
         citizenName: 'Fahad',
         citizenPhone: '03001234567',
         residentialAddress: 'House 12, Block 7',
@@ -93,7 +111,7 @@ describe('PHASE V13.0 — REAL CITIZEN SUBMISSION & V11 INTEGRATION', () => {
       expect(mockInvoke).toHaveBeenCalledTimes(1);
       const callArgs = mockInvoke.mock.calls[0];
       expect(callArgs[0]).toBe('submit-classified-complaint');
-      expect(callArgs[1]?.body).toMatchObject({
+      expect(multipartPayload(callArgs[1]?.body)).toMatchObject({
         title: input.title,
         description: input.description,
         incidentDistrict: input.district,
@@ -110,6 +128,20 @@ describe('PHASE V13.0 — REAL CITIZEN SUBMISSION & V11 INTEGRATION', () => {
       expect(result.departments).toEqual(['ssgc']);
       expect(result.needsReview).toBe(false);
       expect(result.claimCode).toBe('CLM-ABCD-EFGH-JKLM');
+    });
+
+    it('rejects missing or invalid live incident evidence without invoking the server', async () => {
+      const { supabase } = await import('../lib/supabase');
+      const service = new SupabaseComplaintService();
+      const input: ComplaintSubmissionInput = {
+        title: 'Road damage', description: 'Road toot gai hai', district: 'District East',
+        locality: 'Gulshan-e-Iqbal', publicLocation: 'Main Road', citizenName: 'QA Citizen',
+        citizenPhone: '03001234567', residentialAddress: 'QA address',
+      };
+      await expect(service.submitComplaint(input)).rejects.toMatchObject({ code: 'LOCATION_REQUIRED' });
+      await expect(service.submitComplaint({ ...input, incidentLatitude: NaN, incidentLongitude: 67.01, photo: qaPhoto() })).rejects.toMatchObject({ code: 'INVALID_COORDINATES' });
+      await expect(service.submitComplaint({ ...input, incidentLatitude: 24.86, incidentLongitude: 67.01 })).rejects.toMatchObject({ code: 'VALIDATION_FAILED' });
+      expect(supabase.functions.invoke).not.toHaveBeenCalled();
     });
 
     it('MockComplaintService uses V11 relation-aware engine with frozen Run004 model', async () => {
@@ -242,6 +274,7 @@ describe('PHASE V13.0 — REAL CITIZEN SUBMISSION & V11 INTEGRATION', () => {
       fireEvent.change(container.querySelector('#locality')!, { target: { value: 'Gulshan-e-Iqbal' } });
       fireEvent.change(container.querySelector('#publicLocation')!, { target: { value: 'Near Disco Bakery' } });
       fireEvent.change(container.querySelector('#applicantAddress')!, { target: { value: 'House 123, Street 4' } });
+      fillIncidentEvidence(container);
 
       fireEvent.click(screen.getByRole('button', { name: /Continue|آگے بڑھیں/i }));
 
@@ -298,6 +331,7 @@ describe('PHASE V13.0 — REAL CITIZEN SUBMISSION & V11 INTEGRATION', () => {
       fireEvent.change(container.querySelector('#locality')!, { target: { value: 'Gulshan-e-Iqbal' } });
       fireEvent.change(container.querySelector('#publicLocation')!, { target: { value: 'Near Disco Bakery' } });
       fireEvent.change(container.querySelector('#applicantAddress')!, { target: { value: 'House 123, Street 4' } });
+      fillIncidentEvidence(container);
       fireEvent.click(screen.getByRole('button', { name: /Continue|آگے بڑھیں/i }));
 
       // Step 3
@@ -322,7 +356,7 @@ describe('PHASE V13.0 — REAL CITIZEN SUBMISSION & V11 INTEGRATION', () => {
       });
 
       const callArgs = mockInvoke.mock.calls[0];
-      expect(callArgs[1]?.body?.clarificationAnswer).toEqual({
+      expect(multipartPayload(callArgs[1]?.body).clarificationAnswer).toEqual({
         draftText: 'Hamare ilaqe mein bohot shadeed masla hai log bohot pareshan hain',
         questionId: 'describe_issue',
         details: 'Gas band hai choolhe nahi jal rahe',
@@ -367,6 +401,7 @@ describe('PHASE V13.0 — REAL CITIZEN SUBMISSION & V11 INTEGRATION', () => {
       fireEvent.change(container.querySelector('#locality')!, { target: { value: 'Gulshan-e-Iqbal' } });
       fireEvent.change(container.querySelector('#publicLocation')!, { target: { value: 'Near Disco Bakery' } });
       fireEvent.change(container.querySelector('#applicantAddress')!, { target: { value: 'House 123, Street 4' } });
+      fillIncidentEvidence(container);
       fireEvent.click(screen.getByRole('button', { name: /Continue|آگے بڑھیں/i }));
 
       // Step 3
@@ -387,7 +422,7 @@ describe('PHASE V13.0 — REAL CITIZEN SUBMISSION & V11 INTEGRATION', () => {
       });
 
       const callArgs = mockInvoke.mock.calls[0];
-      expect(callArgs[1]?.body?.clarificationAnswer).toEqual({
+      expect(multipartPayload(callArgs[1]?.body).clarificationAnswer).toEqual({
         draftText: 'Hamare ilaqe mein bohot shadeed masla hai log bohot pareshan hain',
         questionId: 'describe_issue',
         skip: true,
@@ -436,6 +471,7 @@ describe('PHASE V13.0 — REAL CITIZEN SUBMISSION & V11 INTEGRATION', () => {
       fireEvent.change(container.querySelector('#locality')!, { target: { value: 'Gulshan Block 7' } });
       fireEvent.change(container.querySelector('#publicLocation')!, { target: { value: 'Street 4 Main Market' } });
       fireEvent.change(container.querySelector('#applicantAddress')!, { target: { value: 'House 12, Block 7' } });
+      fillIncidentEvidence(container);
       fireEvent.click(screen.getByRole('button', { name: /Continue|آگے بڑھیں/i }));
 
       // Step 3: Enter Fahad's clear complaint

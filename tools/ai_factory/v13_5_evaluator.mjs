@@ -353,6 +353,6 @@ const report = {
   },
 };
 
-const reportPath = path.join(rootDir, 'data/v11/eval_v13_5/v13_5_evaluation_report.json');
+const reportPath = process.env.V13_5_REPORT_PATH || path.join(rootDir, 'data/v11/eval_v13_5/v13_5_evaluation_report.json');
 fs.writeFileSync(reportPath, JSON.stringify(report, null, 2), 'utf8');
 console.log(`Comprehensive evaluation report written to: ${reportPath}`);

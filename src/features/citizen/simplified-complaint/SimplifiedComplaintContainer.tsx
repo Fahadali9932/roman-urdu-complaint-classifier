@@ -41,6 +41,7 @@ import {
   SubmissionResult,
 } from '../../../types';
 import { MAX_COMPLAINT_WORDS } from '../../../utils/wordCounter';
+import { verifySindhLocation } from '../../../lib/geo/sindhEligibility';
 
 type Stage = 1 | 2 | 3;
 
@@ -175,11 +176,30 @@ export const SimplifiedComplaintContainer: React.FC = () => {
   const isSubmittingRef = useRef(false);
   const [submission, setSubmission] = useState<SubmissionResult | null>(null);
   const [currentUserId, setCurrentUserId] = useState<string | null>(null);
+  // Evidence and incident coordinates stay in memory, not in saved drafts.
+  const [incidentLatitude, setIncidentLatitude] = useState('');
+  const [incidentLongitude, setIncidentLongitude] = useState('');
+  const [incidentPhoto, setIncidentPhoto] = useState<File | null>(null);
+  const [locationConfirmed, setLocationConfirmed] = useState(false);
   const [isTestMode, setIsTestMode] = useState<boolean>(() => {
     if (typeof window === 'undefined') return false;
     const params = new URLSearchParams(window.location.search);
     return params.get('mode') === 'local-ai-test' || params.get('aiTest') === 'true';
   });
+  const liveEvidenceRequired = isSupabaseConfigured() && !(import.meta.env.DEV && isTestMode);
+  const checkEvidence = (): Record<string, string> => {
+    if (!liveEvidenceRequired) return {};
+    const next: Record<string, string> = {};
+    const location = verifySindhLocation(incidentLatitude.trim(), incidentLongitude.trim());
+    if (!location.eligible || !locationConfirmed) next.incidentLatitude = !location.eligible
+      ? (ur ? location.messageUrdu : location.message)
+      : (ur ? 'تصدیق کریں کہ یہ مسئلے کا اصل مقام ہے۔' : 'Confirm that these coordinates describe the actual incident location.');
+    if (!incidentPhoto || !incidentPhoto.size || incidentPhoto.size > 1024 * 1024 ||
+      !['image/jpeg', 'image/png', 'image/webp'].includes(incidentPhoto.type)) {
+      next.incidentPhoto = ur ? 'ایک حقیقی تصویر منتخب کریں (JPEG، PNG یا WebP، زیادہ سے زیادہ 1 MB)۔' : 'Attach an actual incident photo (JPEG, PNG or WebP, up to 1 MB).';
+    }
+    return next;
+  };
   const [selectedEngine, setSelectedEngine] = useState<
     'run004_v11' | 'v13_2_candidate' | 'v13_4_candidate' | 'v13_5_candidate'
   >('run004_v11');
@@ -209,6 +229,10 @@ export const SimplifiedComplaintContainer: React.FC = () => {
         description: preset.description,
       },
     });
+    setIncidentLatitude('');
+    setIncidentLongitude('');
+    setLocationConfirmed(false);
+    setIncidentPhoto(null);
     setStage(3);
     window.scrollTo({ top: 0, behavior: 'smooth' });
   };
@@ -265,6 +289,10 @@ export const SimplifiedComplaintContainer: React.FC = () => {
         if (nextUid !== currentUserId) {
           // Cross-identity switch: Blank out all previous form data immediately
           setFormData(INITIAL_FORM);
+           setIncidentLatitude('');
+           setIncidentLongitude('');
+           setLocationConfirmed(false);
+           setIncidentPhoto(null);
           setErrors({});
           setCurrentUserId(nextUid);
           hydrateSafeDraft(nextUid);
@@ -382,6 +410,7 @@ export const SimplifiedComplaintContainer: React.FC = () => {
       if (!formData.location.district) next.district = ur ? 'ضلع منتخب کریں۔' : 'Select a Karachi district.';
       if (!formData.location.publicLocation.trim()) next.publicLocation = ur ? 'قریبی نشانی درج کریں۔' : 'Enter the incident street or landmark.';
       if (!formData.applicant.applicantAddress.trim()) next.applicantAddress = ur ? 'رہائشی پتہ درج کریں۔' : 'Enter your home address.';
+      Object.assign(next, checkEvidence());
     }
     if (target === 3) {
       if (!words) next.description = ur ? 'شکایت کی تفصیل درج کریں۔' : 'Describe the complaint.';
@@ -403,6 +432,12 @@ export const SimplifiedComplaintContainer: React.FC = () => {
   const submit = async (overrideAnswer?: ClarificationAnswer) => {
     if (isSubmittingRef.current || isSubmitting) return;
     if (!validate(3)) return;
+    const evidenceErrors = checkEvidence();
+    if (Object.keys(evidenceErrors).length) {
+      setErrors(current => ({ ...current, ...evidenceErrors }));
+      setStage(2);
+      return;
+    }
 
     if (!overrideAnswer) {
       const activeService = import.meta.env.DEV && isTestMode ? localV11ComplaintService : complaintService;
@@ -436,6 +471,9 @@ export const SimplifiedComplaintContainer: React.FC = () => {
         locality: formData.location.locality,
         district: formData.location.district as KarachiDistrict,
         publicLocation: formData.location.publicLocation,
+        incidentLatitude: incidentLatitude.trim() ? Number(incidentLatitude) : undefined,
+        incidentLongitude: incidentLongitude.trim() ? Number(incidentLongitude) : undefined,
+        photo: incidentPhoto ?? undefined,
         title: formData.complaint.description.trim().slice(0, 50) || 'Public complaint',
         description: formData.complaint.description.trim(),
         isDemonstration: Boolean(import.meta.env.DEV && isTestMode),
@@ -925,6 +963,48 @@ export const SimplifiedComplaintContainer: React.FC = () => {
                     <p className="mt-2 text-xs text-[#6B6864]">{copy.streetHelp}</p>
                   </Field>
 
+                  {liveEvidenceRequired && (
+                    <div className="space-y-4 rounded-xl border border-[#D9D3CC] p-4">
+                      <p className="text-sm font-semibold">{ur ? 'مسئلے کا اصل مقام اور تصویر' : 'Actual incident location and photograph'}</p>
+                      <p className="text-xs text-[#6B6864]">{ur ? 'نقشے سے اصل مقام کے نقاط درج کریں، یا صرف وہاں موجود ہونے پر اپنا موجودہ مقام استعمال کریں۔' : 'Enter the coordinates of the incident from a map, or use your device location only when you are at the incident.'}</p>
+                      <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+                        <Field htmlFor="incidentLatitude" label={ur ? 'عرض بلد' : 'Latitude'} required error={errors.incidentLatitude}>
+                          <input id="incidentLatitude" inputMode="decimal" value={incidentLatitude}
+                            onChange={e => { setIncidentLatitude(e.target.value); setLocationConfirmed(false); setErrors(old => ({ ...old, incidentLatitude: '' })); }}
+                            className={fieldClass(Boolean(errors.incidentLatitude))} />
+                        </Field>
+                        <Field htmlFor="incidentLongitude" label={ur ? 'طول بلد' : 'Longitude'} required>
+                          <input id="incidentLongitude" inputMode="decimal" value={incidentLongitude}
+                            onChange={e => { setIncidentLongitude(e.target.value); setLocationConfirmed(false); setErrors(old => ({ ...old, incidentLatitude: '' })); }}
+                            className={fieldClass(false)} />
+                        </Field>
+                      </div>
+                      <button type="button" className="rounded-lg border border-[#D9D3CC] px-4 py-2 text-sm"
+                        onClick={() => {
+                          if (!navigator.geolocation) {
+                            setErrors(old => ({ ...old, incidentLatitude: ur ? 'مقام دستیاب نہیں۔' : 'Device location is unavailable. Enter the incident coordinates manually.' }));
+                            return;
+                          }
+                          navigator.geolocation.getCurrentPosition(position => {
+                            setIncidentLatitude(String(position.coords.latitude));
+                            setIncidentLongitude(String(position.coords.longitude));
+                            setLocationConfirmed(false);
+                            setErrors(old => ({ ...old, incidentLatitude: '' }));
+                          }, () => setErrors(old => ({ ...old, incidentLatitude: ur ? 'مقام حاصل نہیں ہو سکا۔' : 'Location could not be retrieved. Enter the incident coordinates manually.' })), { enableHighAccuracy: true, timeout: 12000, maximumAge: 0 });
+                        }}>{ur ? 'میرا موجودہ مقام استعمال کریں' : 'Use my current location'}</button>
+                      <label className="flex items-start gap-2 text-sm">
+                        <input type="checkbox" checked={locationConfirmed} onChange={e => setLocationConfirmed(e.target.checked)} />
+                        <span>{ur ? 'یہ مسئلے کا اصل مقام ہے۔' : 'I confirm this is the actual incident location.'}</span>
+                      </label>
+                      <Field htmlFor="incidentPhoto" label={ur ? 'مسئلے کی تصویر' : 'Incident photograph'} required error={errors.incidentPhoto}>
+                        <input id="incidentPhoto" type="file" accept="image/jpeg,image/png,image/webp"
+                          onChange={e => { setIncidentPhoto(e.target.files?.[0] ?? null); setErrors(old => ({ ...old, incidentPhoto: '' })); }}
+                          className={fieldClass(Boolean(errors.incidentPhoto))} />
+                        <p className="mt-2 text-xs text-[#6B6864]">{ur ? 'JPEG، PNG یا WebP، زیادہ سے زیادہ 1 MB۔' : 'JPEG, PNG or WebP, up to 1 MB.'}</p>
+                      </Field>
+                    </div>
+                  )}
+
                   <Field htmlFor="applicantAddress" label={copy.address} required error={errors.applicantAddress}>
                     <div className="relative">
                       <Home
@@ -1203,6 +1283,10 @@ export const SimplifiedComplaintContainer: React.FC = () => {
             onClose={() => {
               setSubmission(null);
               setFormData(INITIAL_FORM);
+           setIncidentLatitude('');
+           setIncidentLongitude('');
+           setLocationConfirmed(false);
+           setIncidentPhoto(null);
               setStage(1);
             }}
           />

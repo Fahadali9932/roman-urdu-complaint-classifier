@@ -1,5 +1,7 @@
 import React from 'react';
 import { Routes, Route, Navigate } from 'react-router-dom';
+import { useAdminAuth } from '../context/AdminAuthContext';
+import { useDepartmentAuth } from '../context/DepartmentAuthContext';
 import { AppLayout } from '../components/layout/AppLayout';
 import { CitizenLayout } from '../components/layout/CitizenLayout';
 import { LandingPage } from '../features/landing/LandingPage';
@@ -21,6 +23,18 @@ import { AdminLoginPage } from '../features/auth/pages/AdminLoginPage';
 import { AdminRequestsPage } from '../features/auth/pages/AdminRequestsPage';
 import { AdminAccessPage } from '../features/auth/pages/AdminAccessPage';
 import { AiControlCenterPage } from '../features/admin/ai/AiControlCenterPage';
+
+// Guard the route before mounting its data-fetching components.
+const AdminRequiredRoute: React.FC<{children: React.ReactNode}> = ({children}) => {
+  const {isAuthenticated,isCheckingSession}=useAdminAuth();
+  if(isCheckingSession)return <div role="status" className="p-8 text-sm">Verifying secure session…</div>;
+  return isAuthenticated ? <>{children}</> : <Navigate to="/admin/login" replace />;
+};
+const DepartmentRequiredRoute: React.FC<{children: React.ReactNode}> = ({children}) => {
+  const {isAuthenticated,isCheckingSession}=useDepartmentAuth();
+  if(isCheckingSession)return <div role="status" className="p-8 text-sm">Verifying secure session…</div>;
+  return isAuthenticated ? <>{children}</> : <Navigate to="/department/login" replace />;
+};
 
 export const AppRoutes: React.FC = () => {
   return (
@@ -48,19 +62,19 @@ export const AppRoutes: React.FC = () => {
 
       {/* Staff & Administrator Management Routes */}
       <Route path="/admin/login" element={<AdminLoginPage />} />
-      <Route path="/admin/requests" element={<AdminRequestsPage />} />
-      <Route path="/admin/access" element={<AdminAccessPage />} />
-      <Route path="/admin/ai" element={<AiControlCenterPage />} />
+      <Route path="/admin/requests" element={<AdminRequiredRoute><AdminRequestsPage /></AdminRequiredRoute>} />
+      <Route path="/admin/access" element={<AdminRequiredRoute><AdminAccessPage /></AdminRequiredRoute>} />
+      <Route path="/admin/ai" element={<AdminRequiredRoute><AiControlCenterPage /></AdminRequiredRoute>} />
       <Route path="/admin/overview" element={<Navigate to="/admin/requests" replace />} />
       <Route path="/admin" element={<Navigate to="/admin/requests" replace />} />
 
       {/* Department Portal Workspace */}
       <Route element={<DepartmentPortalLayout />}>
-        <Route path="/department" element={<DepartmentDashboardPage />} />
+        <Route path="/department" element={<DepartmentRequiredRoute><DepartmentDashboardPage /></DepartmentRequiredRoute>} />
         <Route path="/department/login" element={<DepartmentLoginPage />} />
         <Route path="/department/settings" element={<Navigate to="/department?view=overview" replace />} />
-        <Route path="/department/complaints/:referenceNumber" element={<DepartmentDashboardPage />} />
-        <Route path="/department/:referenceNumber" element={<DepartmentDashboardPage />} />
+        <Route path="/department/complaints/:referenceNumber" element={<DepartmentRequiredRoute><DepartmentDashboardPage /></DepartmentRequiredRoute>} />
+        <Route path="/department/:referenceNumber" element={<DepartmentRequiredRoute><DepartmentDashboardPage /></DepartmentRequiredRoute>} />
       </Route>
 
       {/* Authenticated Citizen Workspace layout */}

@@ -1,0 +1,17 @@
+# V30 staging readiness / free hosting release gate
+
+No production or Cloudflare resources were created. The Cloudflare account inventory returned zero Worker scripts and zero Pages projects. Its workers.dev subdomain endpoint returned not registered; open the Workers & Pages landing page only when proceeding with hosting. Current official documentation: https://developers.cloudflare.com/workers/static-assets/billing-and-limitations/ and https://developers.cloudflare.com/workers/static-assets/headers/ . Static asset requests are free; use a static-only SPA deployment, not a paid Worker, new domain, mail provider or database tier. Existing Supabase stays the backend.
+
+## Candidate workflow (no deploy command included)
+1. Finish the remaining release gates below. Use a separate staging target and free plan only. Check account plan and limits before enabling any feature.
+2. Build from a clean verified commit using the staging project public anon key and URL (never the service role key). Do not set VITE_PUBLIC_CITIZEN_ORIGIN for staging.
+3. npm ci; npm run build; node scripts/prepare_staging_hosting.mjs. It adds all-route noindex headers and robots.txt to dist and verifies static asset limits. No network writes.
+4. The intended Cloudflare static asset directory is dist and SPA not-found handling is single-page-application. The actual provider build setup, hostname and TLS must be verified before publishing. No public site exists yet.
+5. Test direct navigation and refresh on every private route, signed evidence access, MFA, role changes, API failures and location/photo permission. Verify X-Robots-Tag on hosted staging. Do not use robots rules as access control.
+6. Public citizen release requires an explicitly approved HTTPS canonical origin, static crawlable public HTML, an allowlisted sitemap and server-level private-route noindex. Keep private routes excluded from indexing. Do not upload this staging package as a public indexed release. Search Console requires verified ownership and indexing cannot be guaranteed.
+
+## Remaining release gates
+- Classifier: frozen historical 2,000 cases reproduced exactly; the unchanged 50-case true three-department challenge yielded only 4 correct holds / complete evidence preservation. The new independent SQL metadata cap passed, but cannot infer a missed third department. Do not deploy auto-routing as production-safe or tune to the locked challenge. Consider separately authorized manual review policy or new independent validation after model improvement.
+- Approved V19/V20 head/officer and admin/citizen layouts: current work queue and priority fallback hardened, new LiveStaffOperations adapter uses server-verified identity, RLS-scoped records and short-lived authorized evidence URLs. The adapter is not yet wired into the approved views. Do not wholesale copy older code that fabricated stock images, coordinates, notifications or fallback identities. Browser reconciliation and 1280/768/390/320 QA remain.
+- Real role/MFA/password-change flows, real evidence upload and physical GPS, RLS proof download; cleanup 11 orphaned staging evidence objects using the existing guarded Storage API script, no SQL deletion. External email delivery remains disabled; private in-app outbox is authoritative.
+- All new source changes must pass clean CI, reviewed migration reconciliation, PR review and final no-cost approval. Never force push or expose credentials. Keep production unchanged.
