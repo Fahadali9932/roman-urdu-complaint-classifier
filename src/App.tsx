@@ -28,6 +28,11 @@ export const App: React.FC = () => {
     <BrowserRouter>
       <ScrollToTop />
       <DocumentMetadata />
+      {import.meta.env.VITE_ACADEMIC_DEMO === 'true' && (
+        <aside role="note" className="relative z-50 bg-[#711f2c] px-4 py-2 text-center text-xs font-medium text-white">
+          Academic demonstration — not an official government complaint service. Use fictional test information only.
+        </aside>
+      )}
       <LanguageProvider>
         <AdminAuthProvider>
           <DepartmentAuthProvider>
