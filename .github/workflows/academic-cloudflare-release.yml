@@ -2,6 +2,8 @@ name: Awaaz-e-Awam | Cloudflare academic release
 on:
   push:
     branches: [release/academic-demo]
+  pull_request:
+    branches: [release/academic-demo]
   workflow_dispatch:
 permissions:
   contents: read
@@ -10,7 +12,7 @@ concurrency:
   cancel-in-progress: false
 jobs:
   verify:
-    if: github.repository == 'Fahadali9932/roman-urdu-complaint-classifier' && github.ref == 'refs/heads/release/academic-demo'
+    if: github.repository == 'Fahadali9932/roman-urdu-complaint-classifier' && (github.ref == 'refs/heads/release/academic-demo' || (github.event_name == 'pull_request' && github.base_ref == 'release/academic-demo' && github.event.pull_request.head.repo.full_name == github.repository))
     runs-on: ubuntu-latest
     timeout-minutes: 25
     env:
