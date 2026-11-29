@@ -134,7 +134,7 @@ export const StaffAuthLayout: React.FC<StaffAuthLayoutProps> = ({
 
               {/* Bottom Institutional Disclaimer */}
               <div className="pt-6 mt-6 border-t border-[#E2E8F0] text-center text-xs text-[#64748B]">
-                <p>© 2026 Awaaz-e-Awam • Government of Sindh Civic Portal</p>
+                <p>{language === 'ur' ? 'آوازِ عوام — گرین وچ یونیورسٹی کا تعلیمی منصوبہ' : '© 2026 Awaaz-e-Awam • Greenwich University academic project'}</p>
               </div>
             </div>
           </section>
