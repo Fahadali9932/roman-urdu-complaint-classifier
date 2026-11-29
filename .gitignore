@@ -65,6 +65,10 @@ supabase/.temp/
 .chrome_verify_profile/
 chrome_*
 
+# Security audit & local pentesting artifacts
+shannon-scope.yaml
+security-reports/
+
 # Curriculum runs & large training caches
 data/v11/curriculum_runs/
 data/v11/stress_test/

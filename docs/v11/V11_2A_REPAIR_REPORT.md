@@ -15,7 +15,7 @@
 
 ## 1. Executive Summary
 
-Phase V11.2A was initiated following the forensic audit documented in [`V11_1_MODEL_AUDIT.md`](file:///d:/RomanUrdu_ComplaintClassifier_staff_auth/V11_1_MODEL_AUDIT.md). The audit revealed critical pipeline defects during the initial V11 execution:
+Phase V11.2A was initiated following the forensic audit documented in [`V11_1_MODEL_AUDIT.md`](file:///d:/RomanUrdu_ComplaintClassifier_staff_auth/docs/milestones/V11_1_MODEL_AUDIT.md). The audit revealed critical pipeline defects during the initial V11 execution:
 1. Training data leakage in active learning cycles (held-out validation and test scenario families leaked into training).
 2. PII scanner regex over-matching that incorrectly redacted ordinary Roman Urdu words (e.g. `makanon`), resulting in the silent exclusion of scenario family 75 (`sbca_illegal_basement_excavation`).
 3. Semantic and contextual interpretation errors in relation resolvers that caused an explosion of phantom secondary departments (24.24% false extra department rate on natural language test fixtures).
