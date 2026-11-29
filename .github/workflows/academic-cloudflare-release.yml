@@ -1,0 +1,129 @@
+name: Awaaz-e-Awam | Cloudflare academic release
+on:
+  push:
+    branches: [release/academic-demo]
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: awaaz-academic-release
+  cancel-in-progress: false
+jobs:
+  verify:
+    if: github.repository == 'Fahadali9932/roman-urdu-complaint-classifier' && github.ref == 'refs/heads/release/academic-demo'
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    env:
+      VITE_ACADEMIC_DEMO: 'true'
+      VITE_PUBLIC_CITIZEN_ORIGIN: 'disabled'
+      VITE_SUPABASE_URL: https://jvbulmmdwovtgaxojxhn.supabase.co
+      VITE_SUPABASE_ANON_KEY: placeholder-ci-only
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+      - run: npm ci
+      - run: node --test scripts/security-headers.node-check.mjs
+      - run: npx tsc -b
+      - run: npx vitest run --fileParallelism=false
+      - run: npm run lint
+      - run: node scripts/verify_frozen_classifier_artifacts.mjs
+      - run: node --test tests/edge/*.mjs
+      - run: node scripts/verify-academic-demo-http.mjs
+      - run: npm run build
+      - name: Prepare and validate deployment package
+        run: |
+          set -euo pipefail
+          node scripts/prepare_staging_hosting.mjs
+          grep -F '<title>Awaaz-e-Awam</title>' dist/index.html
+          grep -F '/academic-demo-config.js' dist/index.html
+          grep -F 'Academic demonstration' dist/assets/*.js > /dev/null
+          grep -F 'X-Robots-Tag: noindex, nofollow, noarchive' dist/_headers
+          grep -F 'https://jvbulmmdwovtgaxojxhn.supabase.co wss://jvbulmmdwovtgaxojxhn.supabase.co' dist/_headers
+          grep -F "frame-ancestors 'none'" dist/_headers
+          grep -F 'Disallow: /' dist/robots.txt
+          test ! -e dist/sitemap.xml
+      - uses: actions/upload-artifact@v4
+        with:
+          name: verified-academic-build
+          path: dist/
+          if-no-files-found: error
+          retention-days: 7
+  deploy:
+    needs: verify
+    if: github.repository == 'Fahadali9932/roman-urdu-complaint-classifier' && github.ref == 'refs/heads/release/academic-demo' && vars.AWAAZ_DEPLOY_ENABLED == 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    environment:
+      name: academic-demo
+      url: https://awaaz-e-awam.pages.dev
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          name: verified-academic-build
+          path: dist
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+      - name: Validate staging client and configure exact artifact
+        env:
+          AWAAZ_STAGING_PUBLISHABLE_KEY: ${{ secrets.AWAAZ_STAGING_PUBLISHABLE_KEY }}
+        run: |
+          node --input-type=module <<'NODE'
+          import assert from 'node:assert/strict';
+          import { writeFile } from 'node:fs/promises';
+          const key = process.env.AWAAZ_STAGING_PUBLISHABLE_KEY;
+          assert.ok(/^sb_publishable_[A-Za-z0-9_-]+$/.test(key ?? ''), 'A staging publishable key is required; no service-role keys');
+          const url = 'https://jvbulmmdwovtgaxojxhn.supabase.co';
+          const response = await fetch(url + '/rest/v1/departments?select=id&limit=1', {
+            headers: { apikey: key }, redirect: 'error', signal: AbortSignal.timeout(15000)
+          });
+          assert.equal(response.status, 200, 'Staging public API credential check failed');
+          await response.body?.cancel();
+          await writeFile('dist/academic-demo-config.js', 'window.__AWAAZ_DEMO_CONFIG__ = ' + JSON.stringify({ url, publishableKey: key }) + ';\n');
+          console.log('Staging API verified; runtime client configuration prepared.');
+          NODE
+      - name: Check deployment credential presence
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+        run: |
+          test -n "$CLOUDFLARE_API_TOKEN" || { echo 'Configure the Cloudflare Pages Edit token in academic-demo environment secrets.'; exit 1; }
+      - name: Direct Upload to existing Cloudflare project
+        uses: cloudflare/wrangler-action@9acf94ace14e7dc412b076f2c5c20b8ce93c79cd
+        with:
+          apiToken: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          accountId: 34097ef96992d940402978e9c769b25b
+          wranglerVersion: '4.169.0'
+          command: pages deploy dist --project-name=awaaz-e-awam --branch=main --commit-hash=${{ github.sha }}
+      - name: Check canonical HTTPS release and response security
+        run: |
+          node --input-type=module <<'NODE'
+          import assert from 'node:assert/strict';
+          const base = 'https://awaaz-e-awam.pages.dev';
+          let ok = false;
+          for (let attempt=0; attempt<12 && !ok; attempt++) {
+            try {
+              for (const path of ['/', '/about', '/admin', '/department', '/academic-demo-config.js']) {
+                const r = await fetch(base+path, { signal: AbortSignal.timeout(10000), cache:'no-store' });
+                assert.equal(r.status,200,path);
+                assert.match(r.headers.get('x-robots-tag') ?? '', /noindex/i, path);
+                assert.match(r.headers.get('content-security-policy') ?? '', /frame-ancestors 'none'/, path);
+                assert.equal(r.headers.get('x-content-type-options'),'nosniff',path);
+                if(path==='/academic-demo-config.js') {
+                  assert.match(r.headers.get('cache-control') ?? '', /no-store/i);
+                  assert.match(await r.text(), /jvbulmmdwovtgaxojxhn\.supabase\.co/);
+                } else {
+                  assert.match(await r.text(), /<title>Awaaz-e-Awam<\/title>/);
+                }
+              }
+              ok = true;
+            } catch(e) {
+              if(attempt === 11) throw e;
+              await new Promise(r=>setTimeout(r,5000));
+            }
+          }
+          console.log('Canonical HTTPS routes and security headers verified.');
+          NODE
